@@ -4,7 +4,7 @@
 # ShellCheck's subshell-scope notes (SC2030/SC2031) do not apply here.
 # shellcheck disable=SC2030,SC2031
 #
-# FinaSU build driver - a local mirror of the GitHub Actions pipeline.
+# DrRootSU build driver - a local mirror of the GitHub Actions pipeline.
 #
 #   .github/workflows/build-lkm.yml       build-lkm       -> ./build.sh lkm
 #   .github/workflows/ksud.yml            build-ksud      -> ./build.sh ksud
@@ -22,9 +22,6 @@ cd "$REPO_ROOT"
 # --------------------------------------------------------------------------- #
 # Defaults (every one of these can be overridden from the environment)
 # --------------------------------------------------------------------------- #
-# A single-KMI local build serves only that KMI; late-load/boot-patch will fail
-# on other KMIs. Use a CI release package (pack_lkm: true, full KMI matrix) for
-# all-KMI support, or widen KMIS here.
 KMIS="${KMIS:-android15-6.6}"
 ABIS="${ABIS:-arm64-v8a}"
 DDK_RELEASE="${DDK_RELEASE:-20261202}"       # .github/workflows/ddk-lkm.yml default
@@ -61,13 +58,13 @@ have() { command -v "$1" >/dev/null 2>&1; }
 read_keystore_cfg() {
     [[ -f "$KEYSTORE_PROPS" ]] || die "missing $KEYSTORE_PROPS (copy sign.example.properties and fill it in)"
     set -a
-    # The keystore file is a user-provided path, so its content cannot be
-    # analysed up front.
     # shellcheck disable=SC1090
     source "$KEYSTORE_PROPS"
     set +a
     : "${KEYSTORE_FILE:?KEYSTORE_FILE not set in $KEYSTORE_PROPS}"
     : "${KEYSTORE_PASSWORD:?KEYSTORE_PASSWORD not set in $KEYSTORE_PROPS}"
+    : "${KEYALIAS:-${KEY_ALIAS:-}}"
+    KEY_ALIAS="${KEY_ALIAS:-$KEYALIAS}"
     : "${KEY_ALIAS:?KEY_ALIAS not set in $KEYSTORE_PROPS}"
     : "${KEY_PASSWORD:=$KEYSTORE_PASSWORD}"
     case "$KEYSTORE_FILE" in
@@ -77,7 +74,6 @@ read_keystore_cfg() {
     [[ -f "$KEYSTORE_PATH" ]] || die "keystore not found: $KEYSTORE_PATH"
 }
 
-# Exports the values manager/app/build.gradle.kts reads through the apksign plugin.
 export_signing_env() {
     read_keystore_cfg
     export ORG_GRADLE_PROJECT_KEYSTORE_FILE="$KEYSTORE_PATH"
@@ -86,7 +82,6 @@ export_signing_env() {
     export ORG_GRADLE_PROJECT_KEY_PASSWORD="$KEY_PASSWORD"
 }
 
-# Derives the pair the kernel expects for the *second* trusted manager signature.
 cert_size_and_hash() {
     read_keystore_cfg
     local der; der="$(mktemp)"
@@ -99,8 +94,6 @@ cert_size_and_hash() {
     log "manager cert: size=$CERT_SIZE_HEX sha256=$CERT_HASH"
 }
 
-# Runs a command inside the DDK image as root, then gives the artifacts back to us.
-# (CI runs as root too; this just avoids leaving root-owned files in the tree.)
 ddk_run() {
     local image="$1"; shift
     local git_common_dir
@@ -160,10 +153,6 @@ build_lkm() {
     done
 }
 
-# NoMount's kernel module is vendored at userspace/nomount (GPL-2.0-only, see
-# userspace/nomount/UPSTREAM.md) and built out-of-tree with the same DDK matrix
-# as kernelsu.ko. The stripped module is staged into ksud's embedded assets as
-# <kmi>_nomount.ko; it is never flashed and has no standalone module zip.
 build_nomount() {
     have docker || die "docker is required to build the NoMount LKM"
     mkdir -p userspace/ksud/bin/aarch64 userspace/nomount/build
@@ -174,8 +163,6 @@ build_nomount() {
         log "building NoMount LKM for $kmi ($image)"
         docker image inspect "$image" >/dev/null 2>&1 || docker pull "$image"
 
-        # The container sees the repository mounted at /build, so the output
-        # path has to be given in container coordinates.
         rel="userspace/nomount/build/${kmi}_nomount.ko"
         dest="$REPO_ROOT/$rel"
         rm -f "$dest"
@@ -188,7 +175,6 @@ build_nomount() {
         cp "$dest" userspace/ksud/bin/aarch64/
         log "staged userspace/ksud/bin/aarch64/${kmi}_nomount.ko"
 
-        # The container runs as root, so hand the artifacts back to us.
         docker run --rm -v "$REPO_ROOT/userspace/nomount":/n \
             --entrypoint /bin/sh "$image" \
             -c "chown -R $(id -u):$(id -g) /n" >/dev/null 2>&1 || \
@@ -207,45 +193,6 @@ abi_to_triple() {
     esac
 }
 
-# Sui is vendored at userspace/sui (GPL-3.0, see userspace/sui/UPSTREAM.md). Its
-# Gradle build produces the upstream release zip; package.py maps that archive
-# into per-ABI ksud assets. Nothing here flashes a module or runs Sui's own
-# installer/lifecycle scripts.
-build_sui() {
-    have java || die "a JDK is required to build the Sui payload"
-
-    case "$SUI_BUILD_TYPE" in
-        release|debug) ;;
-        *) die "SUI_BUILD_TYPE must be release or debug" ;;
-    esac
-    log "building the Sui payload (gradle zip${SUI_BUILD_TYPE^})"
-    ( cd userspace/sui && "./gradlew" "zip${SUI_BUILD_TYPE^}" --console=plain )
-
-    local abi bindir candidate zip="" version version_code
-    for candidate in userspace/sui/out/*-"$SUI_BUILD_TYPE".zip; do
-        [[ -f "$candidate" ]] || continue
-        if [[ -z "$zip" || "$candidate" -nt "$zip" ]]; then
-            zip="$candidate"
-        fi
-    done
-    [[ -f "$zip" ]] || die "the Sui payload zip was not produced"
-    version="$(sed -n 's/^version=//p' userspace/sui/payload-version.txt)"
-    version_code="$(sed -n 's/^version_code=//p' userspace/sui/payload-version.txt)"
-    [[ -n "$version" ]] || die "userspace/sui/payload-version.txt has no version"
-    [[ -n "$version_code" ]] || die "userspace/sui/payload-version.txt has no version_code"
-
-    for abi in $ABIS; do
-        case "$abi" in
-            riscv64) warn "Sui has no riscv64 payload; skipping $abi"; continue ;;
-        esac
-        bindir="$(abi_to_bindir "$abi")"
-        log "packaging the Sui payload for $abi"
-        python3 userspace/sui/package.py --zip "$zip" --target "$bindir" \
-            --assets "userspace/ksud/bin/$bindir" --version "$version" \
-            --version-code "$version_code" --force
-    done
-}
-
 abi_to_bindir() {
     case "$1" in
         arm64-v8a)   echo aarch64 ;;
@@ -255,6 +202,41 @@ abi_to_bindir() {
         riscv64)     echo riscv64 ;;
         *) die "unknown abi: $1" ;;
     esac
+}
+
+build_sui() {
+    have java || die "a JDK is required to build the DrRootSU-sui payload"
+
+    case "$SUI_BUILD_TYPE" in
+        release|debug) ;;
+        *) die "SUI_BUILD_TYPE must be release or debug" ;;
+    esac
+    log "building the DrRootSU-sui payload (gradle zip${SUI_BUILD_TYPE^})"
+    ( cd userspace/sui && "./gradlew" "zip${SUI_BUILD_TYPE^}" --console=plain )
+
+    local abi bindir candidate zip="" version version_code
+    for candidate in userspace/sui/out/*-"$SUI_BUILD_TYPE".zip; do
+        [[ -f "$candidate" ]] || continue
+        if [[ -z "$zip" || "$candidate" -nt "$zip" ]]; then
+            zip="$candidate"
+        fi
+    done
+    [[ -f "$zip" ]] || die "the DrRootSU-sui payload zip was not produced"
+    version="$(sed -n 's/^version=//p' userspace/sui/payload-version.txt)"
+    version_code="$(sed -n 's/^version_code=//p' userspace/sui/payload-version.txt)"
+    [[ -n "$version" ]] || die "userspace/sui/payload-version.txt has no version"
+    [[ -n "$version_code" ]] || die "userspace/sui/payload-version.txt has no version_code"
+
+    for abi in $ABIS; do
+        case "$abi" in
+            riscv64) warn "DrRootSU-sui has no riscv64 payload; skipping $abi"; continue ;;
+        esac
+        bindir="$(abi_to_bindir "$abi")"
+        log "packaging the DrRootSU-sui payload for $abi"
+        python3 userspace/sui/package.py --zip "$zip" --target "$bindir" \
+            --assets "userspace/ksud/bin/$bindir" --version "$version" \
+            --version-code "$version_code" --force
+    done
 }
 
 build_drroot_zygisk() {
@@ -298,13 +280,15 @@ build_drroot_zygisk() {
     done
 }
 
-# ksuinit is a separate binary that ksud embeds; boot-patch fails with
-# "asset not found: ksuinit" if the built ksud does not carry it.
-#
-# ksuinit runs as the ramdisk `init`, before /system is mounted, so it MUST be
-# statically linked: the dynamic linker (/system/bin/linker64) does not exist at
-# that point, and a PIE build makes the device bootloop forever. This mirrors
-# the RUSTFLAGS used by .github/workflows/ksuinit.yml.
+build_treat_wheel() {
+    local tw_dir="modules/treat-wheel"
+    if [[ ! -d "$tw_dir" ]]; then
+        warn "Treat Wheel submodule not found at $tw_dir; skipping"
+        return 0
+    fi
+    log "Treat Wheel present at $tw_dir (requires ReZygisk 508+; build/package via its NDK/module workflow)"
+}
+
 build_ksuinit() {
     have cargo || die "cargo is required"
     local ndk="${ANDROID_NDK_HOME:-}"
@@ -345,8 +329,6 @@ build_ksud() {
     local ndk="${ANDROID_NDK_HOME:-}"
     [[ -n "$ndk" ]] || die "ANDROID_NDK_HOME is not set"
     build_drroot_zygisk
-    # rust-embed compresses the native assets at compile time and does not
-    # reliably notice their content changing in an incremental build.
     cargo clean --package ksud
 
     local abi triple
@@ -377,7 +359,7 @@ build_repack() {
     local args=() abi
     for abi in $ABIS; do args+=(-a "$abi"); done
 
-    log "repacking + resigning APK with ksud"
+    log "repacking + resigning DrRootSU APK with ksud"
     python3 repack_apk.py repack \
         -b "$APP_BUILD_TYPE" -t "$KSUD_BUILD_TYPE" \
         "${args[@]}" \
@@ -389,24 +371,24 @@ build_repack() {
 
 usage() {
     cat <<'EOF'
-FinaSU build driver
+DrRootSU build driver
 
 usage: ./build.sh <step> [step...]
 
 steps:
-  lkm      build the kernel module(s) via the DDK docker image, stage them
-           into userspace/ksud/bin/aarch64/ so ksud embeds them
-  nomount  build the vendored NoMount module(s) the same way, stage them as
-           userspace/ksud/bin/aarch64/<kmi>_nomount.ko for ksud to embed
-  sui      build the vendored Sui payload and stage it as
-           userspace/ksud/bin/<bindir>/sui/ for ksud to embed
-  drroot_zygisk
-           build and stage the DrRootZygisk binaries embedded by ksud
-  ksuinit  cross-compile the ksuinit helper ksud embeds (needed by boot-patch)
-  ksud     build packaged DrRootZygisk binaries, then cross-compile ksud
-  apk      gradle assembleRelease (signed with manager/keystore.properties)
-  repack   inject the freshly built ksud into the APK and re-sign it
-  all      lkm -> nomount -> sui -> ksuinit -> ksud -> apk -> repack
+  lkm            build the kernel module(s) via the DDK docker image, stage them
+                 into userspace/ksud/bin/aarch64/ so ksud embeds them
+  nomount        build the vendored NoMount module(s) the same way, stage them as
+                 userspace/ksud/bin/aarch64/<kmi>_nomount.ko for ksud to embed
+  sui            build the vendored DrRootSU-sui payload and stage it as
+                 userspace/ksud/bin/<bindir>/sui/ for ksud to embed
+  drroot_zygisk  build and stage the DrRootZygisk binaries embedded by ksud
+  treat_wheel    verify the Treat Wheel submodule presence (modules/treat-wheel)
+  ksuinit        cross-compile the ksuinit helper ksud embeds (needed by boot-patch)
+  ksud           build packaged DrRootZygisk binaries, then cross-compile ksud
+  apk            gradle assembleRelease (signed with manager/keystore.properties)
+  repack         inject the freshly built ksud into the APK and re-sign it
+  all            lkm -> nomount -> sui -> drroot_zygisk -> treat_wheel -> ksuinit -> ksud -> apk -> repack
 
 environment overrides:
   KMIS=android15-6.6        kernel modules to build (android17-6.18 ships as
@@ -416,7 +398,7 @@ environment overrides:
   ANDROID_API_LEVEL=26      cargo-ndk api level
   KSUD_BUILD_TYPE=release   cargo profile (release/debug)
   APP_BUILD_TYPE=release    gradle build type (release/debug)
-  SUI_BUILD_TYPE=release    Sui payload build type (release/debug; debug retains logs)
+  SUI_BUILD_TYPE=release    DrRootSU-sui payload build type (release/debug)
   OUT_DIR=dist              repack output directory
   KEYSTORE_PROPS=...        path to the signing properties file
 EOF
@@ -427,15 +409,26 @@ main() {
     local step
     for step in "$@"; do
         case "$step" in
-            lkm)     build_lkm ;;
-            nomount) build_nomount ;;
-            sui)     build_sui ;;
+            lkm)           build_lkm ;;
+            nomount)       build_nomount ;;
+            sui)           build_sui ;;
             drroot_zygisk) build_drroot_zygisk ;;
-            ksuinit) build_ksuinit ;;
-            ksud)    build_ksud ;;
-            apk)     build_apk ;;
-            repack)  build_repack ;;
-            all)     build_lkm; build_nomount; build_sui; build_ksuinit; build_ksud; build_apk; build_repack ;;
+            treat_wheel)   build_treat_wheel ;;
+            ksuinit)       build_ksuinit ;;
+            ksud)          build_ksud ;;
+            apk)           build_apk ;;
+            repack)        build_repack ;;
+            all)
+                build_lkm
+                build_nomount
+                build_sui
+                build_drroot_zygisk
+                build_treat_wheel
+                build_ksuinit
+                build_ksud
+                build_apk
+                build_repack
+                ;;
             -h|--help|help) usage ;;
             *) die "unknown step: $step (try --help)" ;;
         esac
