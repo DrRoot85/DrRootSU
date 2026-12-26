@@ -57,3 +57,4 @@ jobs:
             manager/*.apk
             DrRootSU-*_kernel-bundle.zip
             lkm-assets/*
+            treat-wheel/TreatWheel.zip

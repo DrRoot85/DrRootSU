@@ -15,7 +15,7 @@ SUI_NAME="DrRootSU-sui"
 SUI_ID="drrootsu_sui"
 SUI_REPO="https://github.com/XiaoTong6666/zygisk-sui.git"
 
-TREAT_WHEEL_NAME="TreatWheel"
+TREAT_WHEEL_NAME="Treat Wheel"
 TREAT_WHEEL_ID="treat_wheel"
 TREAT_WHEEL_REPO="https://github.com/PerformanC/Treat-Wheel-Zygisk.git"
 
@@ -92,11 +92,12 @@ add_or_update_submodule() {
 }
 
 add_or_update_submodule "$TREAT_WHEEL_REPO" "modules/treat-wheel"
-if [ -f "modules/treat-wheel/module.prop" ]; then
+# The module.prop lives under build/ inside the Treat Wheel submodule.
+if [ -f "modules/treat-wheel/build/module.prop" ]; then
   sed -i -E \
     -e "s|^id=.*|id=${TREAT_WHEEL_ID}|" \
     -e "s|^name=.*|name=${TREAT_WHEEL_NAME}|" \
-    "modules/treat-wheel/module.prop"
+    "modules/treat-wheel/build/module.prop"
 fi
 
 echo "[3/6] Replacing fina-sui references with ${SUI_NAME} (zygisk-sui)..."

@@ -62,6 +62,7 @@ expects users to install as modules are vendored into this repository and driven
   - **DrRootZygisk** (`userspace/drroot_zygisk/`, DrRootZygisk-derived) - controlled from `userspace/ksud/src/zygisk.rs` with assets staged by `userspace/ksud/src/zygisk_assets.rs`; it stands down when an external Zygisk provider is installed.
   - **Sui** (`userspace/sui/`, Shizuku API backend) - payload embedded by ksud, lifecycle owned by `userspace/ksud/src/sui.rs` under the module id `drrootsu_sui`.
   - **NoMount** (`userspace/nomount/kernel/src/`) - compiled per KMI into `<kmi>_nomount.ko` and embedded; the userspace rule path lives in `userspace/ksud/src/nomount.rs` and `nomount_plan.rs`.
+  - **Treat Wheel** (`modules/treat-wheel/`, PerformanC/Treat-Wheel-Zygisk submodule) - a flashable Zygisk module (RVU/ReVanced Umount, trace hiding) built per release by `./build.sh treat_wheel` and the `build-treat-wheel` CI job; it requires a ReZygisk-derived Zygisk implementation (DrRootZygisk) and is attached to releases as `TreatWheel.zip`, not embedded in ksud.
   - **SUSFS** - `userspace/ksud/src/susfs/` configures an existing kernel-side SUSFS installation only; this repository neither patches nor implements SUSFS.
   - **Folk Mount** - built-in module mount engine and provider selection in `userspace/ksud/src/magic_mount.rs` (planner in `mount_plan.rs`).
   - **Lua plugins** - `userspace/ksud/src/plugin/`.

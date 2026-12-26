@@ -157,10 +157,6 @@ jobs:
         include:
           - target: x86_64-pc-windows-gnu
             os: ubuntu-latest
-          - target: x86_64-apple-darwin
-            os: macos-latest
-          - target: aarch64-apple-darwin
-            os: macos-latest
           - target: aarch64-unknown-linux-musl
             os: ubuntu-latest
           - target: x86_64-unknown-linux-musl
@@ -171,6 +167,41 @@ jobs:
       os: ${{ matrix.os }}
       pack_lkm: true
       pack_ksuinit: true
+
+  build-treat-wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Setup NDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r29
+          add-to-path: false
+
+      # Treat Wheel's Makefile names the 64-bit x86 arch "x64"; build every
+      # arch it supports (no riscv64) so the module zip matches upstream CI.
+      - name: Build Treat Wheel
+        env:
+          IS_GITHUB_ACTION: "true"
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          make -C modules/treat-wheel release ARCHS="arm64-v8a armeabi-v7a x86 x64" \
+            CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" \
+            STRIP="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+          test -f modules/treat-wheel/build/TreatWheel.zip
+
+      - name: Upload Treat Wheel artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: treat-wheel
+          path: modules/treat-wheel/build/TreatWheel.zip
+          archive: false
 
   build-manager:
     needs: [generate-key]

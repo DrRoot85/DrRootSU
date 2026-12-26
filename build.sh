@@ -284,12 +284,53 @@ build_drroot_zygisk() {
 }
 
 build_treat_wheel() {
+    have make || die "make is required"
+    have zip || die "zip is required"
     local tw_dir="modules/treat-wheel"
     if [[ ! -d "$tw_dir" ]]; then
         warn "Treat Wheel submodule not found at $tw_dir; skipping"
         return 0
     fi
-    log "Treat Wheel present at $tw_dir (requires ReZygisk 508+; build/package via its NDK/module workflow)"
+    [[ -f "$tw_dir/Makefile" ]] || die "Treat Wheel Makefile not found at $tw_dir/Makefile"
+    local ndk="${ANDROID_NDK_HOME:-}"
+    [[ -n "$ndk" ]] || die "ANDROID_NDK_HOME is not set"
+
+    # Treat Wheel's Makefile names the 64-bit x86 arch "x64" (TARGET_x64) and
+    # only ships arm64-v8a / armeabi-v7a / x86 / x64 binaries (no riscv64).
+    local archs=() abi
+    for abi in $ABIS; do
+        case "$abi" in
+            arm64-v8a)   archs+=(arm64-v8a) ;;
+            armeabi-v7a) archs+=(armeabi-v7a) ;;
+            x86)         archs+=(x86) ;;
+            x86_64)      archs+=(x64) ;;
+            *)           warn "Treat Wheel has no binary for $abi; skipping" ;;
+        esac
+    done
+    if [[ ${#archs[@]} -eq 0 ]]; then
+        warn "no Treat Wheel architectures to build; skipping"
+        return 0
+    fi
+
+    log "building Treat Wheel for ${archs[*]}"
+    # CC/STRIP are passed explicitly: outside CI the Makefile hardcodes an
+    # $ANDROID_HOME/ndk/<r29> path that does not exist on every host.
+    # clean first: the Makefile never prunes arch dirs between runs, so a
+    # previous build with different ARCHS would leak stale binaries into the zip.
+    # The stale zip is removed by hand because the Makefile's clean target
+    # deletes ../build/TreatWheel.zip (a path that never existed) while `zip -r`
+    # would otherwise update the real archive in place.
+    make -C "$tw_dir" clean
+    rm -f "$tw_dir/build/TreatWheel.zip"
+    make -C "$tw_dir" release "ARCHS=${archs[*]}" \
+        CC="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" \
+        STRIP="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+
+    local zip="$tw_dir/build/TreatWheel.zip"
+    [[ -f "$zip" ]] || die "Treat Wheel zip was not produced"
+    mkdir -p "$OUT_DIR"
+    cp -f "$zip" "$OUT_DIR/TreatWheel.zip"
+    log "Treat Wheel module staged at $OUT_DIR/TreatWheel.zip"
 }
 
 build_ksuinit() {
@@ -386,7 +427,7 @@ steps:
   sui            build the vendored DrRootSU-sui payload and stage it as
                  userspace/ksud/bin/<bindir>/sui/ for ksud to embed
   drroot_zygisk  build and stage the DrRootZygisk binaries embedded by ksud
-  treat_wheel    verify the Treat Wheel submodule presence (modules/treat-wheel)
+  treat_wheel    build the Treat Wheel module zip (modules/treat-wheel) into dist/
   ksuinit        cross-compile the ksuinit helper ksud embeds (needed by boot-patch)
   ksud           build packaged DrRootZygisk binaries, then cross-compile ksud
   apk            gradle assembleRelease (signed with manager/keystore.properties)
