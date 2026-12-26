@@ -14,3 +14,7 @@ __pycache__
 /userspace/ksud/bin/*/mkbootfs
 /userspace/ksud/bin/*/drroot_zygisk/
 /userspace/ksud/bin/*/sui/
+update_brand
+logo.png
+update_logo
+apply-drrootsu.sh
