@@ -53,8 +53,8 @@ jobs:
         run: |
           KEYSTORE_PASSWORD=$(openssl rand -hex 32)
           KEY_PASSWORD=$(openssl rand -hex 32)
-          echo "keystore_password=$KEYSTORE_PASSWORD" >> $GITHUB_OUTPUT
-          echo "key_password=$KEY_PASSWORD" >> $GITHUB_OUTPUT
+          echo "keystore_password=$KEYSTORE_PASSWORD" >> "$GITHUB_OUTPUT"
+          echo "key_password=$KEY_PASSWORD" >> "$GITHUB_OUTPUT"
 
           keytool -genkeypair \
             -alias pr-key \
@@ -62,11 +62,11 @@ jobs:
             -validity 1 \
             -storepass "$KEYSTORE_PASSWORD" \
             -keypass "$KEY_PASSWORD" \
-            -dname "CN=KernelSU PR Build" \
+            -dname "CN=DrRootSU PR Build" \
             -storetype JKS \
             -keystore pr-key.jks
 
-          echo "keystore=$(base64 -w 0 pr-key.jks)" >> $GITHUB_OUTPUT
+          echo "keystore=$(base64 -w 0 pr-key.jks)" >> "$GITHUB_OUTPUT"
 
       - name: Extract certificate hash and size
         if: github.event_name == 'pull_request'
@@ -74,29 +74,22 @@ jobs:
         env:
           STORE_PASS: ${{ steps.gen.outputs.keystore_password }}
         run: |
-          # Export DER certificate
           keytool -exportcert \
             -alias pr-key \
             -keystore pr-key.jks \
             -storepass "$STORE_PASS" \
             -file pr-cert.der
 
-          # Calculate size in hex
           SIZE_DEC=$(stat -c%s pr-cert.der)
           SIZE_HEX=$(printf '0x%04x' "$SIZE_DEC")
-          echo "expected_size=$SIZE_HEX" >> $GITHUB_OUTPUT
+          echo "expected_size=$SIZE_HEX" >> "$GITHUB_OUTPUT"
 
-          # Calculate SHA256 hash
           HASH=$(sha256sum pr-cert.der | awk '{print $1}')
-          echo "expected_hash=$HASH" >> $GITHUB_OUTPUT
+          echo "expected_hash=$HASH" >> "$GITHUB_OUTPUT"
 
           echo "Certificate size: $SIZE_HEX ($SIZE_DEC bytes)"
           echo "Certificate hash: $HASH"
 
-      # Release builds sign the manager with the repository's own keystore and
-      # place that key in the kernel's second signature slot, so the module and
-      # the manager agree. Without this step the second slot would stay empty
-      # and the kernel would refuse to recognise the manager.
       - name: Extract release certificate hash and size
         if: github.event_name != 'pull_request'
         id: extract-release
@@ -106,7 +99,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then
-            echo "No KEYSTORE secret configured; the module will only trust the upstream signature."
+            echo "No KEYSTORE secret configured; skipping second signature slot."
             exit 0
           fi
 
@@ -120,10 +113,10 @@ jobs:
 
           SIZE_DEC=$(stat -c%s release-cert.der)
           SIZE_HEX=$(printf '0x%04x' "$SIZE_DEC")
-          echo "expected_size=$SIZE_HEX" >> $GITHUB_OUTPUT
+          echo "expected_size=$SIZE_HEX" >> "$GITHUB_OUTPUT"
 
           HASH=$(sha256sum release-cert.der | awk '{print $1}')
-          echo "expected_hash=$HASH" >> $GITHUB_OUTPUT
+          echo "expected_hash=$HASH" >> "$GITHUB_OUTPUT"
 
           echo "Release certificate size: $SIZE_HEX ($SIZE_DEC bytes)"
           echo "Release certificate hash: $HASH"
@@ -156,21 +149,21 @@ jobs:
       target: ${{ matrix.target }}
       pack_lkm: true
       pack_ksuinit: true
-  
+
   build-ksud-extra:
     needs: [build-lkm, build-ksuinit, build-sui]
     strategy:
       matrix:
         include:
-          - target: x86_64-pc-windows-gnu # windows pc
+          - target: x86_64-pc-windows-gnu
             os: ubuntu-latest
-          - target: x86_64-apple-darwin # Intel mac
+          - target: x86_64-apple-darwin
             os: macos-latest
-          - target: aarch64-apple-darwin # M chip mac
+          - target: aarch64-apple-darwin
             os: macos-latest
-          - target: aarch64-unknown-linux-musl # arm64 Linux
+          - target: aarch64-unknown-linux-musl
             os: ubuntu-latest
-          - target: x86_64-unknown-linux-musl # x86 Linux
+          - target: x86_64-unknown-linux-musl
             os: ubuntu-latest
     uses: ./.github/workflows/ksud-extra.yml
     with:
@@ -192,16 +185,17 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          submodules: recursive
 
       - name: Write key
         if: ${{ ( github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev' )) || github.ref_type == 'tag' }}
         run: |
-          if [ ! -z "${{ secrets.KEYSTORE }}" ]; then
+          if [ -n "${{ secrets.KEYSTORE }}" ]; then
             {
-              echo KEYSTORE_PASSWORD='${{ secrets.KEYSTORE_PASSWORD }}'
-              echo KEY_ALIAS='${{ secrets.KEY_ALIAS }}'
-              echo KEY_PASSWORD='${{ secrets.KEY_PASSWORD }}'
-              echo KEYSTORE_FILE='key.jks'
+              echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}"
+              echo "KEY_ALIAS=${{ secrets.KEY_ALIAS }}"
+              echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}"
+              echo "KEYSTORE_FILE=key.jks"
             } >> gradle.properties
             echo "${{ secrets.KEYSTORE }}" | base64 -d > key.jks
           fi
@@ -215,10 +209,10 @@ jobs:
         run: |
           echo "$PR_KEYSTORE" | base64 -d > pr-key.jks
           {
-            echo KEYSTORE_PASSWORD="$PR_KEYSTORE_PASSWORD"
-            echo KEY_ALIAS='pr-key'
-            echo KEY_PASSWORD="$PR_KEY_PASSWORD"
-            echo KEYSTORE_FILE='pr-key.jks'
+            echo "KEYSTORE_PASSWORD=$PR_KEYSTORE_PASSWORD"
+            echo "KEY_ALIAS=pr-key"
+            echo "KEY_PASSWORD=$PR_KEY_PASSWORD"
+            echo "KEYSTORE_FILE=pr-key.jks"
           } >> gradle.properties
 
       - name: Setup Java
@@ -244,23 +238,23 @@ jobs:
         with:
           name: manager-check-reports
           path: |
-            manager/app/build/reports/tests/testDebugUnitTest/
-            manager/app/build/test-results/testDebugUnitTest/
-            manager/app/build/reports/lint-results-debug.*
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+            app/build/reports/lint-results-debug.*
 
       - name: Upload build artifact
         if: ${{ github.event_name == 'pull_request' || (github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev')) || github.ref_type == 'tag' }}
         uses: actions/upload-artifact@v7
         with:
           name: manager-gradle
-          path: manager/app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/release/*.apk
 
       - name: Upload mappings
         uses: actions/upload-artifact@v7
         if: ${{ ( github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev' )) || github.ref_type == 'tag' }}
         with:
           name: "mappings"
-          path: "manager/app/build/outputs/mapping/release/"
+          path: "app/build/outputs/mapping/release/"
 
   repack-manager:
     needs: [build-manager, build-ksud, generate-key]
@@ -272,14 +266,15 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          submodules: recursive
 
       - name: Setup need_upload
         id: need_upload
         run: |
-          if [ ! -z "${{ secrets.BOT_TOKEN }}" ]; then
-            echo "UPLOAD=true" >> $GITHUB_OUTPUT
+          if [ -n "${{ secrets.BOT_TOKEN }}" ]; then
+            echo "UPLOAD=true" >> "$GITHUB_OUTPUT"
           else
-            echo "UPLOAD=false" >> $GITHUB_OUTPUT
+            echo "UPLOAD=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Download gradle manager artifact
@@ -339,17 +334,17 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             echo "$PR_KEYSTORE" | base64 -d > pr-key.jks
-            echo "SIGN_KEYSTORE_FILE=pr-key.jks" >> $GITHUB_ENV
-            echo "SIGN_KEY_ALIAS=pr-key" >> $GITHUB_ENV
-            echo "SIGN_KEYSTORE_PASSWORD=$PR_KEYSTORE_PASSWORD" >> $GITHUB_ENV
-            echo "SIGN_KEY_PASSWORD=$PR_KEY_PASSWORD" >> $GITHUB_ENV
+            echo "SIGN_KEYSTORE_FILE=pr-key.jks" >> "$GITHUB_ENV"
+            echo "SIGN_KEY_ALIAS=pr-key" >> "$GITHUB_ENV"
+            echo "SIGN_KEYSTORE_PASSWORD=$PR_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "SIGN_KEY_PASSWORD=$PR_KEY_PASSWORD" >> "$GITHUB_ENV"
           else
             test -n "$PROD_KEYSTORE"
             echo "$PROD_KEYSTORE" | base64 -d > key.jks
-            echo "SIGN_KEYSTORE_FILE=key.jks" >> $GITHUB_ENV
-            echo "SIGN_KEY_ALIAS=$PROD_KEY_ALIAS" >> $GITHUB_ENV
-            echo "SIGN_KEYSTORE_PASSWORD=$PROD_KEYSTORE_PASSWORD" >> $GITHUB_ENV
-            echo "SIGN_KEY_PASSWORD=$PROD_KEY_PASSWORD" >> $GITHUB_ENV
+            echo "SIGN_KEYSTORE_FILE=key.jks" >> "$GITHUB_ENV"
+            echo "SIGN_KEY_ALIAS=$PROD_KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "SIGN_KEYSTORE_PASSWORD=$PROD_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "SIGN_KEY_PASSWORD=$PROD_KEY_PASSWORD" >> "$GITHUB_ENV"
           fi
 
       - name: Repack and resign
@@ -385,9 +380,9 @@ jobs:
           TITLE: Manager
           BRANCH: ${{ github.ref_name }}
         run: |
-          if [ ! -z "${{ secrets.BOT_TOKEN }}" ]; then
+          if [ -n "${{ secrets.BOT_TOKEN }}" ]; then
             export VERSION=$(git rev-list --count HEAD)
-            APK=$(find ./dist -name "*.apk")
+            APK=$(find ./dist -name "*.apk" | head -n 1)
             pip3 install telethon
-            python3 $GITHUB_WORKSPACE/scripts/ksubot.py $APK
+            python3 "$GITHUB_WORKSPACE/scripts/ksubot.py" "$APK"
           fi
