@@ -273,15 +273,13 @@ build_drroot_zygisk() {
         make -C "$zygisk_dir" BUILD_TYPE=release ARCHS="${archs[*]}" \
             NDK_PATH="$ndk"
 
-        if [[ -f "$zygisk_dir/package.py" ]]; then
-            destination="userspace/ksud/bin/$assets/folkzygisk"
-            rm -rf -- "$destination"
-            python3 "$zygisk_dir/package.py" \
-                --stage "$zygisk_dir/build/stage/release" \
-                --assets "userspace/ksud/bin/$assets" --target "$assets"
-        else
-            warn "$zygisk_dir/package.py not found; check its build/stage output path before staging into userspace/ksud/bin/$assets"
-        fi
+        destination="userspace/ksud/bin/$assets/folkzygisk"
+        [[ "$destination" == userspace/ksud/bin/*/folkzygisk ]] ||
+            die "unsafe folkzygisk asset path: $destination"
+        rm -rf -- "$destination"
+        python3 "$zygisk_dir/package.py" \
+            --stage "$zygisk_dir/build/stage/release" \
+            --assets "userspace/ksud/bin/$assets" --target "$assets"
     done
 }
 

@@ -81,17 +81,17 @@ $(CSOLOADER_LIB):
 		NDK_PATH=$(NDK_PATH) API_LEVEL=$(API_LEVEL)                   \
 		out=$(BUILD_DIR)/obj/$(BUILD_TYPE)/csoloader/$(ARCH)
 
-$(OBJ_DIR)/common/%.o: src/common/%.c ../include/drroot_zygisk_paths.h
+$(OBJ_DIR)/common/%.o: src/common/%.c ../include/folkzygisk_paths.h
 	@mkdir -p $(dir $@)
 	$(CC_ARCH) $(NDK_CFLAGS) $(LOADER_CFLAGS) $(TYPE_CFLAGS) \
 		$(COMMON_INCLUDES) -fPIC -c $< -o $@
 
-$(OBJ_DIR)/injector/%.o: src/injector/%.c ../include/drroot_zygisk_paths.h
+$(OBJ_DIR)/injector/%.o: src/injector/%.c ../include/folkzygisk_paths.h
 	@mkdir -p $(dir $@)
 	$(CC_ARCH) $(NDK_CFLAGS) $(LOADER_CFLAGS) $(TYPE_CFLAGS) \
 		$(INJECTOR_INCLUDES) -Dzygisk_EXPORTS -fPIC -c $< -o $@
 
-$(OBJ_DIR)/ptracer/%.o: src/ptracer/%.c ../include/drroot_zygisk_paths.h
+$(OBJ_DIR)/ptracer/%.o: src/ptracer/%.c ../include/folkzygisk_paths.h
 	@mkdir -p $(dir $@)
 	$(CC_ARCH) $(NDK_CFLAGS) $(LOADER_CFLAGS) $(TYPE_CFLAGS) \
 		$(COMMON_INCLUDES) -fPIE -c $< -o $@

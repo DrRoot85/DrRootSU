@@ -15,7 +15,7 @@
 #include "root_impl/common.h"
 #include "root_impl/kernelsu.h"
 #include "utils.h"
-#include "drroot_zygisk_paths.h"
+#include "folkzygisk_paths.h"
 
 struct Module {
   char *name;

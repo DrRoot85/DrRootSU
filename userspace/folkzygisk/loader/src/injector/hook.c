@@ -21,7 +21,7 @@
 #include <plti.h>
 
 #include "daemon.h"
-#include "drroot_zygisk_paths.h"
+#include "folkzygisk_paths.h"
 #include "hook.h"
 #include "misc.h"
 #include "module.h"

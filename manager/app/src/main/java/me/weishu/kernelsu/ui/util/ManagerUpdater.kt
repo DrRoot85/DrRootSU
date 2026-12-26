@@ -35,7 +35,7 @@ object ManagerUpdater {
         if (!isManagerReleaseUrl(update.downloadUrl)) {
             throw IOException(context.getString(R.string.manager_update_bad_source))
         }
-        val fileName = update.downloadUrl.substringAfterLast('/').ifBlank { "FinaSU-update.apk" }
+        val fileName = update.downloadUrl.substringAfterLast('/').ifBlank { "DrRootSU-update.apk" }
         val uri = download(
             url = update.downloadUrl,
             fileName = fileName,

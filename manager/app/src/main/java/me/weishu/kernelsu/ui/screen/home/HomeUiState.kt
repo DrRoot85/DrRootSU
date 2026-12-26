@@ -138,7 +138,7 @@ data class HomeActions(
     val onSusfs: () -> Unit = {},
     val onInstallManagerUpdate: () -> Unit = {},
 ) {
-    fun openManagerReleases() = onOpenUrl("https://github.com/LyraVoid/FinaSU/releases")
+    fun openManagerReleases() = onOpenUrl("https://github.com/LyraVoid/DrRootSU/releases")
 }
 
 /**

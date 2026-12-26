@@ -1,0 +1,1429 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index d554e97..928d9a6 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -60,7 +60,7 @@ expects users to install as modules are vendored into this repository and driven
+ - **allowlist**: Kernel-managed list of UIDs permitted for root, persisted at `/data/adb/ksu/.allowlist` with default root/non-root profiles. Core logic is in `kernel/policy/allowlist.c` (bitmap storage, persistence, default profile caching) and is initialized from `kernel/core/init.c`; the supercall handlers under `kernel/supercall/` expose getters, deny-list checks, and “should umount modules” decisions. Manager reads and edits it through the JNI calls in `manager/app/src/main/cpp/ksu.cc` and Kotlin `Natives` façade.
+ - **built-in engines**: Code that upstream KernelSU expects users to install as modules, vendored here and driven by ksud. Their user-visible contracts are part of this repository's own API surface, and vendored sources must stay byte-identical to upstream unless the change is recorded in the matching `UPSTREAM.md`:
+   - **DrRootZygisk** (`userspace/drroot_zygisk/`, DrRootZygisk-derived) - controlled from `userspace/ksud/src/zygisk.rs` with assets staged by `userspace/ksud/src/zygisk_assets.rs`; it stands down when an external Zygisk provider is installed.
+-  - **Sui** (`userspace/sui/`, Shizuku API backend) - payload embedded by ksud, lifecycle owned by `userspace/ksud/src/sui.rs` under the module id `finasu-sui`.
++  - **Sui** (`userspace/sui/`, Shizuku API backend) - payload embedded by ksud, lifecycle owned by `userspace/ksud/src/sui.rs` under the module id `drrootsu_sui`.
+   - **NoMount** (`userspace/nomount/kernel/src/`) - compiled per KMI into `<kmi>_nomount.ko` and embedded; the userspace rule path lives in `userspace/ksud/src/nomount.rs` and `nomount_plan.rs`.
+   - **SUSFS** - `userspace/ksud/src/susfs/` configures an existing kernel-side SUSFS installation only; this repository neither patches nor implements SUSFS.
+   - **Folk Mount** - built-in module mount engine and provider selection in `userspace/ksud/src/magic_mount.rs` (planner in `mount_plan.rs`).
+diff --git a/apply-drrootsu.sh b/apply-drrootsu.sh
+index 2e95acb..21aad2a 100755
+--- a/apply-drrootsu.sh
++++ b/apply-drrootsu.sh
+@@ -36,19 +36,39 @@ while IFS= read -r -d '' file; do
+     "$file"
+ done < <(find . -type f \( -name "build.gradle" -o -name "build.gradle.kts" \) -path "*/manager/*" -print0)
+ 
+-echo "[2/6] Keeping ReZygisk & integrating Treat Wheel (${TREAT_WHEEL_REPO})..."
+-# Normalize typos/legacy labels without wiping original ReZygisk
++echo "[2/6] Normalizing legacy FolkZygisk labels to DrRootZygisk & integrating Treat Wheel (${TREAT_WHEEL_REPO})..."
++# NOTE: this previously renamed to "ReZygisk". AGENTS.md and the manager's already-renamed
++# strings/functions (settings_folk_zygisk resource text, showDrRootZygiskRecovery(), the
++# userspace/drroot_zygisk/ directory) establish "DrRootZygisk" as the actual product name,
++# and no literal "ReZygisk" wire-protocol string exists anywhere in zygiskd or the loader,
++# so this is a pure display/identifier normalization with no compat risk to Treat Wheel.
+ grep -rlI --exclude-dir=".git" --exclude-dir="modules" \
+   --exclude="apply-drrootsu.sh" --exclude="update-logo.sh" --exclude="update-readme.sh" \
+-  -E "FolkZygisk|folkzygisk|flokpatch|FlokPatch" . 2>/dev/null | while IFS= read -r file; do
+-    sed -i -E \
+-      -e "s|FolkZygisk|ReZygisk|g" \
+-      -e "s|folkzygisk|rezygisk|g" \
+-      -e "s|FlokPatch|ReZygisk|g" \
+-      -e "s|flokpatch|rezygisk|g" \
++  -E "folk_zygisk|folkZygisk|FolkZygisk|FOLKZYGISK|folkzygisk|flokpatch|FlokPatch" . 2>/dev/null | while IFS= read -r file; do
++    sed -i \
++      -e "s/folk_zygisk/drroot_zygisk/g" \
++      -e "s/folkZygisk/drRootZygisk/g" \
++      -e "s/FolkZygisk/DrRootZygisk/g" \
++      -e "s/FOLKZYGISK/DRROOTZYGISK/g" \
++      -e "s/folkzygisk/drroot_zygisk/g" \
++      -e "s/FlokPatch/ReZygisk/g" \
++      -e "s/flokpatch/rezygisk/g" \
+       "$file"
+ done
+ 
++# Rename any remaining files/dirs that still carry the old token in their name
++# (deepest paths first, so renaming a directory doesn't break its children's paths).
++while IFS= read -r -d '' p; do
++  d="$(dirname "$p")"; b="$(basename "$p")"
++  nb="$(printf '%s' "$b" | sed \
++    -e "s/folk_zygisk/drroot_zygisk/g" \
++    -e "s/folkZygisk/drRootZygisk/g" \
++    -e "s/FolkZygisk/DrRootZygisk/g" \
++    -e "s/FOLKZYGISK/DRROOTZYGISK/g" \
++    -e "s/folkzygisk/drroot_zygisk/g")"
++  [ "$b" != "$nb" ] && git mv "$d/$b" "$d/$nb"
++done < <(find . -path ./.git -prune -o -path ./modules -prune -o -iname "*folkzygisk*" -print0 2>/dev/null | sort -rz)
++
+ add_or_update_submodule() {
+   local repo="$1"
+   local dir="$2"
+diff --git a/build.sh b/build.sh
+index 38f0f48..2b48da2 100755
+--- a/build.sh
++++ b/build.sh
+@@ -245,7 +245,7 @@ build_drroot_zygisk() {
+     local ndk="${ANDROID_NDK_HOME:-}"
+     [[ -n "$ndk" ]] || die "ANDROID_NDK_HOME is not set"
+ 
+-    local zygisk_dir="userspace/folkzygisk"
++    local zygisk_dir="userspace/drroot_zygisk"
+     [[ -f "$zygisk_dir/Makefile" ]] || die "Zygisk Makefile not found at $zygisk_dir/Makefile"
+ 
+     local abi assets archs=() built=" " destination
+@@ -260,7 +260,7 @@ build_drroot_zygisk() {
+                 archs=(x86_64 x86)
+                 ;;
+             *)
+-                warn "folkzygisk has no package target for $abi; skipping"
++                warn "drroot_zygisk has no package target for $abi; skipping"
+                 continue
+                 ;;
+         esac
+@@ -269,12 +269,12 @@ build_drroot_zygisk() {
+         fi
+         built+="$assets "
+ 
+-        log "building folkzygisk for ${archs[*]}"
++        log "building drroot_zygisk for ${archs[*]}"
+         make -C "$zygisk_dir" BUILD_TYPE=release ARCHS="${archs[*]}" \
+             NDK_PATH="$ndk"
+ 
+         if [[ -f "$zygisk_dir/package.py" ]]; then
+-            destination="userspace/ksud/bin/$assets/folkzygisk"
++            destination="userspace/ksud/bin/$assets/drroot_zygisk"
+             rm -rf -- "$destination"
+             python3 "$zygisk_dir/package.py" \
+                 --stage "$zygisk_dir/build/stage/release" \
+diff --git a/manager/app/src/main/java/me/weishu/kernelsu/data/model/FolkZygisk.kt b/manager/app/src/main/java/me/weishu/kernelsu/data/model/DrRootZygisk.kt
+similarity index 100%
+rename from manager/app/src/main/java/me/weishu/kernelsu/data/model/FolkZygisk.kt
+rename to manager/app/src/main/java/me/weishu/kernelsu/data/model/DrRootZygisk.kt
+diff --git a/manager/app/src/main/java/me/weishu/kernelsu/data/model/SuiStatus.kt b/manager/app/src/main/java/me/weishu/kernelsu/data/model/SuiStatus.kt
+index 29b2f87..1cad292 100644
+--- a/manager/app/src/main/java/me/weishu/kernelsu/data/model/SuiStatus.kt
++++ b/manager/app/src/main/java/me/weishu/kernelsu/data/model/SuiStatus.kt
+@@ -41,7 +41,7 @@ data class SuiStatus(
+ 
+     companion object {
+         const val SCHEMA_VERSION = 1
+-        const val MODULE_ID = "finasu-sui"
++        const val MODULE_ID = "drrootsu_sui"
+         const val STATE_DISABLED = "disabled"
+         const val STATE_ENABLED = "enabled"
+         const val STATE_PENDING_REBOOT = "enabled_pending_reboot"
+diff --git a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/FolkZygiskPanelCoui.kt b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/DrRootZygiskPanelCoui.kt
+similarity index 98%
+rename from manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/FolkZygiskPanelCoui.kt
+rename to manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/DrRootZygiskPanelCoui.kt
+index fafe1de..9721055 100644
+--- a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/FolkZygiskPanelCoui.kt
++++ b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/DrRootZygiskPanelCoui.kt
+@@ -78,7 +78,7 @@ internal fun DrRootZygiskPanelCoui(
+     }
+ 
+     ManagerPageScaffold(
+-        title = stringResource(R.string.settings_folk_zygisk),
++        title = stringResource(R.string.settings_drroot_zygisk),
+         navigationIcon = { TopBarBackButton(onClick = { navigator.pop() }) },
+         actions = {
+             ManagerTopBarButton(onClick = onRefresh, enabled = !state.busy) {
+@@ -181,7 +181,7 @@ private fun StatusSectionCoui(
+ private fun ModuleSectionCoui(panel: PanelState) {
+     SegmentedColumn(title = stringResource(R.string.module)) {
+         if (panel.modules.isEmpty()) item {
+-            InfoRowCoui(Icons.Filled.Extension, stringResource(R.string.settings_folk_zygisk), stringResource(R.string.fz_no_modules))
++            InfoRowCoui(Icons.Filled.Extension, stringResource(R.string.settings_drroot_zygisk), stringResource(R.string.fz_no_modules))
+         } else for (module in panel.modules) item(key = module.title) {
+             InfoRowCoui(Icons.Filled.Extension, module.title, stringResource(R.string.fz_module_bits, module.abis))
+         }
+diff --git a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/FolkZygiskPanelScreen.kt b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/DrRootZygiskPanelScreen.kt
+similarity index 98%
+rename from manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/FolkZygiskPanelScreen.kt
+rename to manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/DrRootZygiskPanelScreen.kt
+index 8b84844..e488108 100644
+--- a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/FolkZygiskPanelScreen.kt
++++ b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/DrRootZygiskPanelScreen.kt
+@@ -93,7 +93,7 @@ fun DrRootZygiskPanelScreen() {
+         return
+     }
+     ExpressiveScaffold(topBar = {
+-        LargeFlexibleTopAppBar(title = { Text(stringResource(R.string.settings_folk_zygisk)) },
++        LargeFlexibleTopAppBar(title = { Text(stringResource(R.string.settings_drroot_zygisk)) },
+             navigationIcon = { TopBarBackButton(onClick = { navigator.pop() }) },
+             colors = expressiveTopAppBarColors(), actions = {
+                 TextButton(onClick = vm::refresh, enabled = !state.busy) { Text(stringResource(R.string.nomount_refresh)) }
+@@ -135,7 +135,7 @@ fun DrRootZygiskPanelScreen() {
+                 }
+                 SegmentedColumn(title = stringResource(R.string.module)) {
+                     if (panel.modules.isEmpty()) item {
+-                        Detail(Icons.Filled.Extension, stringResource(R.string.settings_folk_zygisk), stringResource(R.string.fz_no_modules))
++                        Detail(Icons.Filled.Extension, stringResource(R.string.settings_drroot_zygisk), stringResource(R.string.fz_no_modules))
+                     } else for (module in panel.modules) item {
+                         Detail(Icons.Filled.Extension, module.title, stringResource(R.string.fz_module_bits, module.abis))
+                     }
+diff --git a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/FolkZygiskPanelUiState.kt b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/DrRootZygiskPanelUiState.kt
+similarity index 100%
+rename from manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/FolkZygiskPanelUiState.kt
+rename to manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/DrRootZygiskPanelUiState.kt
+diff --git a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/FolkZygiskPanelViewModel.kt b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/DrRootZygiskPanelViewModel.kt
+similarity index 100%
+rename from manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/FolkZygiskPanelViewModel.kt
+rename to manager/app/src/main/java/me/weishu/kernelsu/ui/screen/builtinzygisk/DrRootZygiskPanelViewModel.kt
+diff --git a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/FolkZygiskStatusItem.kt b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/DrRootZygiskStatusItem.kt
+similarity index 89%
+rename from manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/FolkZygiskStatusItem.kt
+rename to manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/DrRootZygiskStatusItem.kt
+index cb7157e..711f911 100644
+--- a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/FolkZygiskStatusItem.kt
++++ b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/DrRootZygiskStatusItem.kt
+@@ -17,12 +17,12 @@ import me.weishu.kernelsu.ui.component.settings.SettingsSwitch
+ import me.weishu.kernelsu.ui.screen.builtinzygisk.PanelAction
+ import me.weishu.kernelsu.ui.screen.builtinzygisk.mapStatus
+ 
+-internal fun showDrRootZygiskRecovery(state: SettingsUiState) = state.folkZygiskStatus?.startupBlocked == true
++internal fun showDrRootZygiskRecovery(state: SettingsUiState) = state.drRootZygiskStatus?.startupBlocked == true
+ 
+ @Composable
+ internal fun DrRootZygiskStatusItem(state: SettingsUiState, actions: SettingsScreenActions) {
+-    val panel = state.folkZygiskStatus?.takeUnless { state.folkZygiskReadError }?.let { mapStatus(it, it.runtime) }
+-    val status = state.folkZygiskStatus
++    val panel = state.drRootZygiskStatus?.takeUnless { state.drRootZygiskReadError }?.let { mapStatus(it, it.runtime) }
++    val status = state.drRootZygiskStatus
+     val scope = rememberCoroutineScope()
+     val confirm = rememberConfirmDialog()
+     val selectedAction = if (status?.enabled == true) PanelAction.Disable else PanelAction.Enable
+@@ -30,7 +30,7 @@ internal fun DrRootZygiskStatusItem(state: SettingsUiState, actions: SettingsScr
+     val title = stringResource(selectedAction.title)
+     val summary = stringResource(panel?.phase?.title ?: if (state.isDrRootZygiskLoading) R.string.drroot_zygisk_loading else R.string.drroot_zygisk_read_error) +
+         status?.let { "\n" + stringResource(if (it.enabled) R.string.drroot_zygisk_next_enabled else R.string.drroot_zygisk_next_disabled) }.orEmpty()
+-    SettingsSwitch(icon = Icons.Filled.Code, title = stringResource(R.string.settings_folk_zygisk),
++    SettingsSwitch(icon = Icons.Filled.Code, title = stringResource(R.string.settings_drroot_zygisk),
+         summary = summary,
+         checked = status?.enabled == true, enabled = !state.isDrRootZygiskWriting && panel?.canToggle == true,
+         onCheckedChange = { checked -> scope.launch {
+@@ -38,7 +38,7 @@ internal fun DrRootZygiskStatusItem(state: SettingsUiState, actions: SettingsScr
+         } })
+     if (!state.isDrRootZygiskLoading) {
+         SettingsItem(headlineContent = { Text(stringResource(R.string.uts_view_diagnostics)) },
+-            supportingContent = { Text(stringResource(if (showDrRootZygiskRecovery(state)) R.string.drroot_zygisk_recover_summary else R.string.settings_folk_zygisk)) },
++            supportingContent = { Text(stringResource(if (showDrRootZygiskRecovery(state)) R.string.drroot_zygisk_recover_summary else R.string.settings_drroot_zygisk)) },
+             leadingContent = { Icon(Icons.Filled.Info, null) },
+             onClick = actions.onOpenDrRootZygisk)
+     }
+diff --git a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/SettingsCategoryContent.kt b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/SettingsCategoryContent.kt
+index b6ba75c..faacd84 100644
+--- a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/SettingsCategoryContent.kt
++++ b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/SettingsCategoryContent.kt
+@@ -654,7 +654,7 @@ private fun AppearanceLayoutSettings(uiState: SettingsUiState, actions: Settings
+ @Composable
+ private fun AppearanceHomeInfo(uiState: SettingsUiState, actions: SettingsScreenActions) {
+     // Optional rows only, mirroring FP: shortcuts to existing facts stay visible everywhere.
+-    val zygiskRowPresent = uiState.folkZygiskStatus?.providesImplementation() == true
++    val zygiskRowPresent = uiState.drRootZygiskStatus?.providesImplementation() == true
+     SettingsColumn(
+         modifier = GroupModifier,
+         title = stringResource(R.string.settings_home_info),
+diff --git a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/SettingsUiState.kt b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/SettingsUiState.kt
+index 6322096..a2ec5dd 100644
+--- a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/SettingsUiState.kt
++++ b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/SettingsUiState.kt
+@@ -93,9 +93,9 @@ data class SettingsUiState(
+     val nomountStatus: NomountStatus? = null,
+     val isNomountLoading: Boolean = true,
+     val nomountReadError: Boolean = false,
+-    val folkZygiskStatus: DrRootZygiskStatus? = null,
++    val drRootZygiskStatus: DrRootZygiskStatus? = null,
+     val isDrRootZygiskLoading: Boolean = true,
+-    val folkZygiskReadError: Boolean = false,
++    val drRootZygiskReadError: Boolean = false,
+     val isDrRootZygiskWriting: Boolean = false,
+     /** Whether the kernel reports a usable SUSFS: gates the home card's SUSFS row switch. */
+     val susfsDetected: Boolean = false,
+diff --git a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/search/SettingsSearchIndex.kt b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/search/SettingsSearchIndex.kt
+index 420705b..d68bb02 100644
+--- a/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/search/SettingsSearchIndex.kt
++++ b/manager/app/src/main/java/me/weishu/kernelsu/ui/screen/settings/search/SettingsSearchIndex.kt
+@@ -458,7 +458,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
+             summaryRes = R.string.settings_hide_home_zygisk_summary,
+             icon = Icons.Filled.Vaccines,
+             aliases = listOf("home", "zygisk", "hide", "card"),
+-            available = { it.folkZygiskStatus?.providesImplementation() == true },
++            available = { it.drRootZygiskStatus?.providesImplementation() == true },
+         )
+     )
+     add(
+@@ -950,8 +950,8 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
+     )
+     add(
+         SettingsCategory.FUNCTION.row(
+-            id = "function.folk_zygisk",
+-            titleRes = R.string.settings_folk_zygisk,
++            id = "function.drroot_zygisk",
++            titleRes = R.string.settings_drroot_zygisk,
+             icon = Icons.Filled.Code,
+             aliases = listOf("drroot_zygisk", "zygisk", "injection"),
+         )
+diff --git a/manager/app/src/main/java/me/weishu/kernelsu/ui/viewmodel/SettingsViewModel.kt b/manager/app/src/main/java/me/weishu/kernelsu/ui/viewmodel/SettingsViewModel.kt
+index 56879ea..1b3aaa7 100644
+--- a/manager/app/src/main/java/me/weishu/kernelsu/ui/viewmodel/SettingsViewModel.kt
++++ b/manager/app/src/main/java/me/weishu/kernelsu/ui/viewmodel/SettingsViewModel.kt
+@@ -57,7 +57,7 @@ class SettingsViewModel(
+         _uiState.update(::readObservedSettings)
+         viewModelScope.launch {
+             DrRootZygiskStore.state.collect { snapshot ->
+-                _uiState.update { it.copy(folkZygiskStatus = snapshot.status, folkZygiskReadError = snapshot.readError,
++                _uiState.update { it.copy(drRootZygiskStatus = snapshot.status, drRootZygiskReadError = snapshot.readError,
+                     isDrRootZygiskLoading = snapshot.checked == null, isDrRootZygiskWriting = snapshot.busy) }
+             }
+         }
+diff --git a/manager/app/src/main/res/values-ar/folkzygisk.xml b/manager/app/src/main/res/values-ar/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-ar/folkzygisk.xml
+rename to manager/app/src/main/res/values-ar/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-ar/strings.xml b/manager/app/src/main/res/values-ar/strings.xml
+index ac0f03c..9b11ef6 100644
+--- a/manager/app/src/main/res/values-ar/strings.xml
++++ b/manager/app/src/main/res/values-ar/strings.xml
+@@ -943,7 +943,7 @@
+     <string name="settings_search_empty">لا توجد إعدادات مطابقة</string>
+     <string name="manager_search_hint">بحث</string>
+     <string name="manager_search_clear">مسح البحث</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">المطور | المشرف</string>
+     <string name="developer_profile_picture">الصورة الرمزية للمطور</string>
+     <string name="support_or_donate">دعم / تبرع</string>
+diff --git a/manager/app/src/main/res/values-es/folkzygisk.xml b/manager/app/src/main/res/values-es/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-es/folkzygisk.xml
+rename to manager/app/src/main/res/values-es/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-es/strings.xml b/manager/app/src/main/res/values-es/strings.xml
+index 1999594..1c57b64 100644
+--- a/manager/app/src/main/res/values-es/strings.xml
++++ b/manager/app/src/main/res/values-es/strings.xml
+@@ -941,7 +941,7 @@
+     <string name="settings_search_empty">No se encontraron ajustes</string>
+     <string name="manager_search_hint">Buscar</string>
+     <string name="manager_search_clear">Borrar búsqueda</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">Desarrollador | Mantenedor</string>
+     <string name="developer_profile_picture">Foto de perfil del desarrollador</string>
+     <string name="support_or_donate">Apoyar / Donar</string>
+diff --git a/manager/app/src/main/res/values-in/folkzygisk.xml b/manager/app/src/main/res/values-in/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-in/folkzygisk.xml
+rename to manager/app/src/main/res/values-in/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-in/strings.xml b/manager/app/src/main/res/values-in/strings.xml
+index bd59714..c864ba4 100644
+--- a/manager/app/src/main/res/values-in/strings.xml
++++ b/manager/app/src/main/res/values-in/strings.xml
+@@ -941,7 +941,7 @@
+     <string name="settings_search_empty">Tidak ada pengaturan yang cocok</string>
+     <string name="manager_search_hint">Cari</string>
+     <string name="manager_search_clear">Hapus pencarian</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">Pengembang | Pemelihara</string>
+     <string name="developer_profile_picture">Foto profil pengembang</string>
+     <string name="support_or_donate">Dukung / Donasi</string>
+diff --git a/manager/app/src/main/res/values-ja/folkzygisk.xml b/manager/app/src/main/res/values-ja/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-ja/folkzygisk.xml
+rename to manager/app/src/main/res/values-ja/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-ja/strings.xml b/manager/app/src/main/res/values-ja/strings.xml
+index 379ff48..c9a31f6 100644
+--- a/manager/app/src/main/res/values-ja/strings.xml
++++ b/manager/app/src/main/res/values-ja/strings.xml
+@@ -941,7 +941,7 @@
+     <string name="settings_search_empty">設定が見つかりません</string>
+     <string name="manager_search_hint">検索</string>
+     <string name="manager_search_clear">検索をクリア</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">開発者 | メンテナ</string>
+     <string name="developer_profile_picture">開発者のプロフィール画像</string>
+     <string name="support_or_donate">サポート / 寄付</string>
+diff --git a/manager/app/src/main/res/values-ko/folkzygisk.xml b/manager/app/src/main/res/values-ko/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-ko/folkzygisk.xml
+rename to manager/app/src/main/res/values-ko/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-ko/strings.xml b/manager/app/src/main/res/values-ko/strings.xml
+index 0a08899..a712889 100644
+--- a/manager/app/src/main/res/values-ko/strings.xml
++++ b/manager/app/src/main/res/values-ko/strings.xml
+@@ -941,7 +941,7 @@
+     <string name="settings_search_empty">설정을 찾을 수 없습니다</string>
+     <string name="manager_search_hint">검색</string>
+     <string name="manager_search_clear">검색어 지우기</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">개발자 | 유지보수자</string>
+     <string name="developer_profile_picture">개발자 프로필 사진</string>
+     <string name="support_or_donate">지원 / 후원</string>
+diff --git a/manager/app/src/main/res/values-mgl/folkzygisk.xml b/manager/app/src/main/res/values-mgl/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-mgl/folkzygisk.xml
+rename to manager/app/src/main/res/values-mgl/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-mgl/strings.xml b/manager/app/src/main/res/values-mgl/strings.xml
+index 8ad4d7a..47af76d 100644
+--- a/manager/app/src/main/res/values-mgl/strings.xml
++++ b/manager/app/src/main/res/values-mgl/strings.xml
+@@ -941,7 +941,7 @@
+     <string name="settings_search_empty">未找到相关魔法设定</string>
+     <string name="manager_search_hint">搜索</string>
+     <string name="manager_search_clear">清空搜索</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">施法者 | 守护者</string>
+     <string name="developer_profile_picture">开发者魔像</string>
+     <string name="support_or_donate">支持 / 捐赠魔法</string>
+diff --git a/manager/app/src/main/res/values-pl/folkzygisk.xml b/manager/app/src/main/res/values-pl/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-pl/folkzygisk.xml
+rename to manager/app/src/main/res/values-pl/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-pl/strings.xml b/manager/app/src/main/res/values-pl/strings.xml
+index b892bce..4e547ce 100644
+--- a/manager/app/src/main/res/values-pl/strings.xml
++++ b/manager/app/src/main/res/values-pl/strings.xml
+@@ -945,7 +945,7 @@ Przed kontynuowaniem upewnij się, że bootloader jest odblokowany!</string>
+     <string name="settings_search_empty">Nie znaleziono ustawień</string>
+     <string name="manager_search_hint">Szukaj</string>
+     <string name="manager_search_clear">Wyczyść wyszukiwanie</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">Deweloper | Opiekun</string>
+     <string name="developer_profile_picture">Zdjęcie profilowe dewelopera</string>
+     <string name="support_or_donate">Wsparcie / Darowizna</string>
+diff --git a/manager/app/src/main/res/values-pt-rBR/folkzygisk.xml b/manager/app/src/main/res/values-pt-rBR/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-pt-rBR/folkzygisk.xml
+rename to manager/app/src/main/res/values-pt-rBR/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-pt-rBR/strings.xml b/manager/app/src/main/res/values-pt-rBR/strings.xml
+index 8e9a82d..56460b1 100644
+--- a/manager/app/src/main/res/values-pt-rBR/strings.xml
++++ b/manager/app/src/main/res/values-pt-rBR/strings.xml
+@@ -943,7 +943,7 @@
+     <string name="settings_search_empty">Nenhuma configuração encontrada</string>
+     <string name="manager_search_hint">Pesquisar</string>
+     <string name="manager_search_clear">Limpar pesquisa</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">Desenvolvedor | Mantenedor</string>
+     <string name="developer_profile_picture">Foto de perfil do desenvolvedor</string>
+     <string name="support_or_donate">Apoiar / Doar</string>
+diff --git a/manager/app/src/main/res/values-ru/folkzygisk.xml b/manager/app/src/main/res/values-ru/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-ru/folkzygisk.xml
+rename to manager/app/src/main/res/values-ru/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-ru/strings.xml b/manager/app/src/main/res/values-ru/strings.xml
+index 906b252..6e7569a 100644
+--- a/manager/app/src/main/res/values-ru/strings.xml
++++ b/manager/app/src/main/res/values-ru/strings.xml
+@@ -943,7 +943,7 @@
+     <string name="settings_search_empty">Настройки не найдены</string>
+     <string name="manager_search_hint">Поиск</string>
+     <string name="manager_search_clear">Очистить поиск</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">Разработчик | Сопровождающий</string>
+     <string name="developer_profile_picture">Фото профиля разработчика</string>
+     <string name="support_or_donate">Поддержка / Пожертвование</string>
+diff --git a/manager/app/src/main/res/values-tr/folkzygisk.xml b/manager/app/src/main/res/values-tr/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-tr/folkzygisk.xml
+rename to manager/app/src/main/res/values-tr/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-tr/strings.xml b/manager/app/src/main/res/values-tr/strings.xml
+index 2322a8b..74d6aa1 100644
+--- a/manager/app/src/main/res/values-tr/strings.xml
++++ b/manager/app/src/main/res/values-tr/strings.xml
+@@ -943,7 +943,7 @@
+     <string name="settings_search_empty">Ayar bulunamadı</string>
+     <string name="manager_search_hint">Ara</string>
+     <string name="manager_search_clear">Aramayı temizle</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">Geliştirici | Bakımcı</string>
+     <string name="developer_profile_picture">Geliştirici profil resmi</string>
+     <string name="support_or_donate">Destek / Bağış</string>
+diff --git a/manager/app/src/main/res/values-vi/folkzygisk.xml b/manager/app/src/main/res/values-vi/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-vi/folkzygisk.xml
+rename to manager/app/src/main/res/values-vi/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-vi/strings.xml b/manager/app/src/main/res/values-vi/strings.xml
+index 5da1421..ad97d6a 100644
+--- a/manager/app/src/main/res/values-vi/strings.xml
++++ b/manager/app/src/main/res/values-vi/strings.xml
+@@ -941,7 +941,7 @@
+     <string name="settings_search_empty">Không tìm thấy cài đặt</string>
+     <string name="manager_search_hint">Tìm kiếm</string>
+     <string name="manager_search_clear">Xoá tìm kiếm</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">Nhà phát triển | Người bảo trì</string>
+     <string name="developer_profile_picture">Ảnh đại diện của nhà phát triển</string>
+     <string name="support_or_donate">Hỗ trợ / Quyên góp</string>
+diff --git a/manager/app/src/main/res/values-zh-rAG/folkzygisk.xml b/manager/app/src/main/res/values-zh-rAG/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-zh-rAG/folkzygisk.xml
+rename to manager/app/src/main/res/values-zh-rAG/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-zh-rAG/strings.xml b/manager/app/src/main/res/values-zh-rAG/strings.xml
+index 0261cf1..19e916f 100644
+--- a/manager/app/src/main/res/values-zh-rAG/strings.xml
++++ b/manager/app/src/main/res/values-zh-rAG/strings.xml
+@@ -951,7 +951,7 @@
+     <string name="settings_search_empty">没有找到相关设置喵</string>
+     <string name="manager_search_hint">搜索喵</string>
+     <string name="manager_search_clear">清空搜索喵</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">开发者喵 | 维护者喵</string>
+     <string name="developer_profile_picture">开发者喵像</string>
+     <string name="support_or_donate">支持喵 / 捐赠喵</string>
+diff --git a/manager/app/src/main/res/values-zh-rAT/folkzygisk.xml b/manager/app/src/main/res/values-zh-rAT/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-zh-rAT/folkzygisk.xml
+rename to manager/app/src/main/res/values-zh-rAT/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-zh-rAT/strings.xml b/manager/app/src/main/res/values-zh-rAT/strings.xml
+index 706d564..b9b6727 100644
+--- a/manager/app/src/main/res/values-zh-rAT/strings.xml
++++ b/manager/app/src/main/res/values-zh-rAT/strings.xml
+@@ -951,7 +951,7 @@
+     <string name="settings_search_empty">未寻得相关神谕</string>
+     <string name="manager_search_hint">搜寻</string>
+     <string name="manager_search_clear">清空搜寻</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">圣光使者 | 圣域守护者</string>
+     <string name="developer_profile_picture">开发者圣像</string>
+     <string name="support_or_donate">神力支持 / 圣光捐赠</string>
+diff --git a/manager/app/src/main/res/values-zh-rCK/folkzygisk.xml b/manager/app/src/main/res/values-zh-rCK/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-zh-rCK/folkzygisk.xml
+rename to manager/app/src/main/res/values-zh-rCK/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-zh-rCK/strings.xml b/manager/app/src/main/res/values-zh-rCK/strings.xml
+index ff76bf8..030c6f1 100644
+--- a/manager/app/src/main/res/values-zh-rCK/strings.xml
++++ b/manager/app/src/main/res/values-zh-rCK/strings.xml
+@@ -951,7 +951,7 @@
+     <string name="settings_search_empty">没翻到相关条目</string>
+     <string name="manager_search_hint">翻找</string>
+     <string name="manager_search_clear">清空翻找</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">掌勺大厨 | 传人</string>
+     <string name="developer_profile_picture">开发者招牌</string>
+     <string name="support_or_donate">支持 / 打赏</string>
+diff --git a/manager/app/src/main/res/values-zh-rCN/folkzygisk.xml b/manager/app/src/main/res/values-zh-rCN/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-zh-rCN/folkzygisk.xml
+rename to manager/app/src/main/res/values-zh-rCN/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-zh-rCN/strings.xml b/manager/app/src/main/res/values-zh-rCN/strings.xml
+index 26f2a96..6724791 100644
+--- a/manager/app/src/main/res/values-zh-rCN/strings.xml
++++ b/manager/app/src/main/res/values-zh-rCN/strings.xml
+@@ -989,7 +989,7 @@
+     <string name="settings_search_empty">未找到相关设置</string>
+     <string name="manager_search_hint">搜索</string>
+     <string name="manager_search_clear">清空搜索</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">开发者 | 维护者</string>
+     <string name="developer_profile_picture">开发者头像</string>
+     <string name="support_or_donate">支持 / 捐赠</string>
+diff --git a/manager/app/src/main/res/values-zh-rMC/folkzygisk.xml b/manager/app/src/main/res/values-zh-rMC/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-zh-rMC/folkzygisk.xml
+rename to manager/app/src/main/res/values-zh-rMC/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-zh-rMC/strings.xml b/manager/app/src/main/res/values-zh-rMC/strings.xml
+index 87110cf..53cd275 100644
+--- a/manager/app/src/main/res/values-zh-rMC/strings.xml
++++ b/manager/app/src/main/res/values-zh-rMC/strings.xml
+@@ -951,7 +951,7 @@
+     <string name="settings_search_empty">没有找到相关设置</string>
+     <string name="manager_search_hint">搜索</string>
+     <string name="manager_search_clear">清空搜索</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">世界创造者 | 守护者</string>
+     <string name="developer_profile_picture">开发者头像</string>
+     <string name="support_or_donate">投喂绿宝石 / 赞助</string>
+diff --git a/manager/app/src/main/res/values-zh-rTW/folkzygisk.xml b/manager/app/src/main/res/values-zh-rTW/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-zh-rTW/folkzygisk.xml
+rename to manager/app/src/main/res/values-zh-rTW/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-zh-rTW/strings.xml b/manager/app/src/main/res/values-zh-rTW/strings.xml
+index 8a8169b..5312d22 100644
+--- a/manager/app/src/main/res/values-zh-rTW/strings.xml
++++ b/manager/app/src/main/res/values-zh-rTW/strings.xml
+@@ -953,7 +953,7 @@
+     <string name="settings_search_empty">找不到相關設定</string>
+     <string name="manager_search_hint">搜尋</string>
+     <string name="manager_search_clear">清空搜尋</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">開發者 | 維護者</string>
+     <string name="developer_profile_picture">開發者頭像</string>
+     <string name="support_or_donate">支持 / 捐贈</string>
+diff --git a/manager/app/src/main/res/values-zh-rWC/folkzygisk.xml b/manager/app/src/main/res/values-zh-rWC/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values-zh-rWC/folkzygisk.xml
+rename to manager/app/src/main/res/values-zh-rWC/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values-zh-rWC/strings.xml b/manager/app/src/main/res/values-zh-rWC/strings.xml
+index 632ca82..a4f6624 100644
+--- a/manager/app/src/main/res/values-zh-rWC/strings.xml
++++ b/manager/app/src/main/res/values-zh-rWC/strings.xml
+@@ -951,7 +951,7 @@
+     <string name="settings_search_empty">未窥得相关天机</string>
+     <string name="manager_search_hint">搜寻</string>
+     <string name="manager_search_clear">清空搜寻</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">道门尊长 | 护道者</string>
+     <string name="developer_profile_picture">开发者仙容</string>
+     <string name="support_or_donate">道力支持 / 仙石捐赠</string>
+diff --git a/manager/app/src/main/res/values/folkzygisk.xml b/manager/app/src/main/res/values/drroot_zygisk.xml
+similarity index 100%
+rename from manager/app/src/main/res/values/folkzygisk.xml
+rename to manager/app/src/main/res/values/drroot_zygisk.xml
+diff --git a/manager/app/src/main/res/values/strings.xml b/manager/app/src/main/res/values/strings.xml
+index 6c78dc8..092a0ec 100644
+--- a/manager/app/src/main/res/values/strings.xml
++++ b/manager/app/src/main/res/values/strings.xml
+@@ -995,7 +995,7 @@
+     <string name="settings_search_empty">No settings found</string>
+     <string name="manager_search_hint">Search</string>
+     <string name="manager_search_clear">Clear search</string>
+-    <string name="settings_folk_zygisk">DrRootZygisk</string>
++    <string name="settings_drroot_zygisk">DrRootZygisk</string>
+     <string name="developer_and_maintainer">Developer | Maintainer</string>
+     <string name="developer_profile_picture">Developer profile picture</string>
+     <string name="support_or_donate">Support / Donate</string>
+diff --git a/manager/app/src/test/java/me/weishu/kernelsu/data/model/FolkZygiskTest.kt b/manager/app/src/test/java/me/weishu/kernelsu/data/model/DrRootZygiskTest.kt
+similarity index 100%
+rename from manager/app/src/test/java/me/weishu/kernelsu/data/model/FolkZygiskTest.kt
+rename to manager/app/src/test/java/me/weishu/kernelsu/data/model/DrRootZygiskTest.kt
+diff --git a/manager/app/src/test/java/me/weishu/kernelsu/ui/screen/settings/FolkZygiskRecoveryVisibilityTest.kt b/manager/app/src/test/java/me/weishu/kernelsu/ui/screen/settings/DrRootZygiskRecoveryVisibilityTest.kt
+similarity index 89%
+rename from manager/app/src/test/java/me/weishu/kernelsu/ui/screen/settings/FolkZygiskRecoveryVisibilityTest.kt
+rename to manager/app/src/test/java/me/weishu/kernelsu/ui/screen/settings/DrRootZygiskRecoveryVisibilityTest.kt
+index 862b491..bfd4e77 100644
+--- a/manager/app/src/test/java/me/weishu/kernelsu/ui/screen/settings/FolkZygiskRecoveryVisibilityTest.kt
++++ b/manager/app/src/test/java/me/weishu/kernelsu/ui/screen/settings/DrRootZygiskRecoveryVisibilityTest.kt
+@@ -9,14 +9,14 @@ import org.junit.Test
+ class DrRootZygiskRecoveryVisibilityTest {
+     @Test fun enabledBlockedStatusShowsRecovery() {
+         val state = SettingsUiState(
+-            folkZygiskStatus = status(enabled = true, startupBlocked = true),
++            drRootZygiskStatus = status(enabled = true, startupBlocked = true),
+         )
+         assertTrue(showDrRootZygiskRecovery(state))
+     }
+ 
+     @Test fun healthyEnabledStatusDoesNotShowRecovery() {
+         val state = SettingsUiState(
+-            folkZygiskStatus = status(enabled = true, startupBlocked = false),
++            drRootZygiskStatus = status(enabled = true, startupBlocked = false),
+         )
+         assertFalse(showDrRootZygiskRecovery(state))
+     }
+diff --git a/manager/app/src/test/resources/folkzygisk/abi32.json b/manager/app/src/test/resources/drroot_zygisk/abi32.json
+similarity index 100%
+rename from manager/app/src/test/resources/folkzygisk/abi32.json
+rename to manager/app/src/test/resources/drroot_zygisk/abi32.json
+diff --git a/manager/app/src/test/resources/folkzygisk/bad_abi.json b/manager/app/src/test/resources/drroot_zygisk/bad_abi.json
+similarity index 100%
+rename from manager/app/src/test/resources/folkzygisk/bad_abi.json
+rename to manager/app/src/test/resources/drroot_zygisk/bad_abi.json
+diff --git a/manager/app/src/test/resources/folkzygisk/bad_schema.json b/manager/app/src/test/resources/drroot_zygisk/bad_schema.json
+similarity index 100%
+rename from manager/app/src/test/resources/folkzygisk/bad_schema.json
+rename to manager/app/src/test/resources/drroot_zygisk/bad_schema.json
+diff --git a/manager/app/src/test/resources/folkzygisk/disabled.json b/manager/app/src/test/resources/drroot_zygisk/disabled.json
+similarity index 100%
+rename from manager/app/src/test/resources/folkzygisk/disabled.json
+rename to manager/app/src/test/resources/drroot_zygisk/disabled.json
+diff --git a/manager/app/src/test/resources/folkzygisk/external.json b/manager/app/src/test/resources/drroot_zygisk/external.json
+similarity index 100%
+rename from manager/app/src/test/resources/folkzygisk/external.json
+rename to manager/app/src/test/resources/drroot_zygisk/external.json
+diff --git a/manager/app/src/test/resources/folkzygisk/failed.json b/manager/app/src/test/resources/drroot_zygisk/failed.json
+similarity index 100%
+rename from manager/app/src/test/resources/folkzygisk/failed.json
+rename to manager/app/src/test/resources/drroot_zygisk/failed.json
+diff --git a/manager/app/src/test/resources/folkzygisk/injected.json b/manager/app/src/test/resources/drroot_zygisk/injected.json
+similarity index 100%
+rename from manager/app/src/test/resources/folkzygisk/injected.json
+rename to manager/app/src/test/resources/drroot_zygisk/injected.json
+diff --git a/manager/app/src/test/resources/folkzygisk/missing.json b/manager/app/src/test/resources/drroot_zygisk/missing.json
+similarity index 100%
+rename from manager/app/src/test/resources/folkzygisk/missing.json
+rename to manager/app/src/test/resources/drroot_zygisk/missing.json
+diff --git a/manager/app/src/test/resources/folkzygisk/partial.json b/manager/app/src/test/resources/drroot_zygisk/partial.json
+similarity index 100%
+rename from manager/app/src/test/resources/folkzygisk/partial.json
+rename to manager/app/src/test/resources/drroot_zygisk/partial.json
+diff --git a/manager/app/src/test/resources/folkzygisk/pending.json b/manager/app/src/test/resources/drroot_zygisk/pending.json
+similarity index 100%
+rename from manager/app/src/test/resources/folkzygisk/pending.json
+rename to manager/app/src/test/resources/drroot_zygisk/pending.json
+diff --git a/manager/app/src/test/resources/folkzygisk/protected.json b/manager/app/src/test/resources/drroot_zygisk/protected.json
+similarity index 100%
+rename from manager/app/src/test/resources/folkzygisk/protected.json
+rename to manager/app/src/test/resources/drroot_zygisk/protected.json
+diff --git a/manager/app/src/test/resources/folkzygisk/starting.json b/manager/app/src/test/resources/drroot_zygisk/starting.json
+similarity index 100%
+rename from manager/app/src/test/resources/folkzygisk/starting.json
+rename to manager/app/src/test/resources/drroot_zygisk/starting.json
+diff --git a/manager/app/src/test/resources/folkzygisk/unverified.json b/manager/app/src/test/resources/drroot_zygisk/unverified.json
+similarity index 100%
+rename from manager/app/src/test/resources/folkzygisk/unverified.json
+rename to manager/app/src/test/resources/drroot_zygisk/unverified.json
+diff --git a/manager/app/src/test/resources/folkzygisk/update.json b/manager/app/src/test/resources/drroot_zygisk/update.json
+similarity index 100%
+rename from manager/app/src/test/resources/folkzygisk/update.json
+rename to manager/app/src/test/resources/drroot_zygisk/update.json
+diff --git a/userspace/folkzygisk/.gitignore b/userspace/drroot_zygisk/.gitignore
+similarity index 100%
+rename from userspace/folkzygisk/.gitignore
+rename to userspace/drroot_zygisk/.gitignore
+diff --git a/userspace/folkzygisk/LICENSE b/userspace/drroot_zygisk/LICENSE
+similarity index 100%
+rename from userspace/folkzygisk/LICENSE
+rename to userspace/drroot_zygisk/LICENSE
+diff --git a/userspace/folkzygisk/Makefile b/userspace/drroot_zygisk/Makefile
+similarity index 100%
+rename from userspace/folkzygisk/Makefile
+rename to userspace/drroot_zygisk/Makefile
+diff --git a/userspace/folkzygisk/NOTICE b/userspace/drroot_zygisk/NOTICE
+similarity index 100%
+rename from userspace/folkzygisk/NOTICE
+rename to userspace/drroot_zygisk/NOTICE
+diff --git a/userspace/folkzygisk/UPSTREAM.md b/userspace/drroot_zygisk/UPSTREAM.md
+similarity index 100%
+rename from userspace/folkzygisk/UPSTREAM.md
+rename to userspace/drroot_zygisk/UPSTREAM.md
+diff --git a/userspace/folkzygisk/common.mk b/userspace/drroot_zygisk/common.mk
+similarity index 100%
+rename from userspace/folkzygisk/common.mk
+rename to userspace/drroot_zygisk/common.mk
+diff --git a/userspace/drroot_zygisk/include/drroot_zygisk_paths.h b/userspace/drroot_zygisk/include/drroot_zygisk_paths.h
+new file mode 100644
+index 0000000..6d473cc
+--- /dev/null
++++ b/userspace/drroot_zygisk/include/drroot_zygisk_paths.h
+@@ -0,0 +1,14 @@
++/* FinaSU adaptation of DrRootZygisk: shared built-in engine/runtime paths.
++ * Upstream copyright and license notices remain in LICENSE/NOTICE.
++ */
++#ifndef DRROOTZYGISK_PATHS_H
++#define DRROOTZYGISK_PATHS_H
++
++#define DRROOTZYGISK_ENGINE_DIR "/data/adb/ksu/bin/drroot_zygisk"
++#define DRROOTZYGISK_RUNTIME_DIR "/data/adb/ksu/.zygisk"
++#define DRROOTZYGISK_STATE_FILE DRROOTZYGISK_RUNTIME_DIR "/state.json"
++#define DRROOTZYGISK_MONITOR_LOCK DRROOTZYGISK_RUNTIME_DIR "/monitor.lock"
++#define DRROOTZYGISK_DAEMON_BASE DRROOTZYGISK_ENGINE_DIR "/bin/zygiskd"
++#define DRROOTZYGISK_TRACER_BASE DRROOTZYGISK_ENGINE_DIR "/bin/zygisk-ptrace"
++
++#endif
+diff --git a/userspace/folkzygisk/loader/Makefile b/userspace/drroot_zygisk/loader/Makefile
+similarity index 100%
+rename from userspace/folkzygisk/loader/Makefile
+rename to userspace/drroot_zygisk/loader/Makefile
+diff --git a/userspace/folkzygisk/loader/src/common/daemon.c b/userspace/drroot_zygisk/loader/src/common/daemon.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/common/daemon.c
+rename to userspace/drroot_zygisk/loader/src/common/daemon.c
+diff --git a/userspace/folkzygisk/loader/src/common/elf_util.c b/userspace/drroot_zygisk/loader/src/common/elf_util.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/common/elf_util.c
+rename to userspace/drroot_zygisk/loader/src/common/elf_util.c
+diff --git a/userspace/folkzygisk/loader/src/common/misc.c b/userspace/drroot_zygisk/loader/src/common/misc.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/common/misc.c
+rename to userspace/drroot_zygisk/loader/src/common/misc.c
+diff --git a/userspace/folkzygisk/loader/src/common/socket_utils.c b/userspace/drroot_zygisk/loader/src/common/socket_utils.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/common/socket_utils.c
+rename to userspace/drroot_zygisk/loader/src/common/socket_utils.c
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/.gitignore b/userspace/drroot_zygisk/loader/src/external/csoloader/.gitignore
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/.gitignore
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/.gitignore
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/CMakeLists.txt b/userspace/drroot_zygisk/loader/src/external/csoloader/CMakeLists.txt
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/CMakeLists.txt
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/CMakeLists.txt
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/LICENSE b/userspace/drroot_zygisk/loader/src/external/csoloader/LICENSE
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/LICENSE
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/LICENSE
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/Makefile b/userspace/drroot_zygisk/loader/src/external/csoloader/Makefile
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/Makefile
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/Makefile
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/README.md b/userspace/drroot_zygisk/loader/src/external/csoloader/README.md
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/README.md
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/README.md
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/include/backtrace-support.h b/userspace/drroot_zygisk/loader/src/external/csoloader/include/backtrace-support.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/include/backtrace-support.h
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/include/backtrace-support.h
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/include/carray.h b/userspace/drroot_zygisk/loader/src/external/csoloader/include/carray.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/include/carray.h
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/include/carray.h
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/include/csoloader.h b/userspace/drroot_zygisk/loader/src/external/csoloader/include/csoloader.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/include/csoloader.h
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/include/csoloader.h
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/include/elf_util.h b/userspace/drroot_zygisk/loader/src/external/csoloader/include/elf_util.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/include/elf_util.h
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/include/elf_util.h
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/include/linker.h b/userspace/drroot_zygisk/loader/src/external/csoloader/include/linker.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/include/linker.h
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/include/linker.h
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/include/logging.h b/userspace/drroot_zygisk/loader/src/external/csoloader/include/logging.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/include/logging.h
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/include/logging.h
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/include/sleb128.h b/userspace/drroot_zygisk/loader/src/external/csoloader/include/sleb128.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/include/sleb128.h
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/include/sleb128.h
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/shareds/Makefile b/userspace/drroot_zygisk/loader/src/external/csoloader/shareds/Makefile
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/shareds/Makefile
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/shareds/Makefile
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/shareds/cpp-shared.cpp b/userspace/drroot_zygisk/loader/src/external/csoloader/shareds/cpp-shared.cpp
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/shareds/cpp-shared.cpp
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/shareds/cpp-shared.cpp
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/shareds/linux-shared.c b/userspace/drroot_zygisk/loader/src/external/csoloader/shareds/linux-shared.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/shareds/linux-shared.c
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/shareds/linux-shared.c
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/src/backtrace-support.c b/userspace/drroot_zygisk/loader/src/external/csoloader/src/backtrace-support.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/src/backtrace-support.c
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/src/backtrace-support.c
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/src/carray.c b/userspace/drroot_zygisk/loader/src/external/csoloader/src/carray.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/src/carray.c
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/src/carray.c
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/src/csoloader.c b/userspace/drroot_zygisk/loader/src/external/csoloader/src/csoloader.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/src/csoloader.c
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/src/csoloader.c
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/src/elf_util.c b/userspace/drroot_zygisk/loader/src/external/csoloader/src/elf_util.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/src/elf_util.c
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/src/elf_util.c
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/src/linker.c b/userspace/drroot_zygisk/loader/src/external/csoloader/src/linker.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/src/linker.c
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/src/linker.c
+diff --git a/userspace/folkzygisk/loader/src/external/csoloader/src/sleb128.c b/userspace/drroot_zygisk/loader/src/external/csoloader/src/sleb128.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/csoloader/src/sleb128.c
+rename to userspace/drroot_zygisk/loader/src/external/csoloader/src/sleb128.c
+diff --git a/userspace/folkzygisk/loader/src/external/plti/.github/workflows/cla.yml b/userspace/drroot_zygisk/loader/src/external/plti/.github/workflows/cla.yml
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/plti/.github/workflows/cla.yml
+rename to userspace/drroot_zygisk/loader/src/external/plti/.github/workflows/cla.yml
+diff --git a/userspace/folkzygisk/loader/src/external/plti/.gitignore b/userspace/drroot_zygisk/loader/src/external/plti/.gitignore
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/plti/.gitignore
+rename to userspace/drroot_zygisk/loader/src/external/plti/.gitignore
+diff --git a/userspace/folkzygisk/loader/src/external/plti/CMakeLists.txt b/userspace/drroot_zygisk/loader/src/external/plti/CMakeLists.txt
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/plti/CMakeLists.txt
+rename to userspace/drroot_zygisk/loader/src/external/plti/CMakeLists.txt
+diff --git a/userspace/folkzygisk/loader/src/external/plti/LICENSE b/userspace/drroot_zygisk/loader/src/external/plti/LICENSE
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/plti/LICENSE
+rename to userspace/drroot_zygisk/loader/src/external/plti/LICENSE
+diff --git a/userspace/folkzygisk/loader/src/external/plti/Makefile b/userspace/drroot_zygisk/loader/src/external/plti/Makefile
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/plti/Makefile
+rename to userspace/drroot_zygisk/loader/src/external/plti/Makefile
+diff --git a/userspace/folkzygisk/loader/src/external/plti/README.md b/userspace/drroot_zygisk/loader/src/external/plti/README.md
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/plti/README.md
+rename to userspace/drroot_zygisk/loader/src/external/plti/README.md
+diff --git a/userspace/folkzygisk/loader/src/external/plti/src/elf_util.c b/userspace/drroot_zygisk/loader/src/external/plti/src/elf_util.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/plti/src/elf_util.c
+rename to userspace/drroot_zygisk/loader/src/external/plti/src/elf_util.c
+diff --git a/userspace/folkzygisk/loader/src/external/plti/src/elf_util.h b/userspace/drroot_zygisk/loader/src/external/plti/src/elf_util.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/plti/src/elf_util.h
+rename to userspace/drroot_zygisk/loader/src/external/plti/src/elf_util.h
+diff --git a/userspace/folkzygisk/loader/src/external/plti/src/logging.h b/userspace/drroot_zygisk/loader/src/external/plti/src/logging.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/plti/src/logging.h
+rename to userspace/drroot_zygisk/loader/src/external/plti/src/logging.h
+diff --git a/userspace/folkzygisk/loader/src/external/plti/src/plti.c b/userspace/drroot_zygisk/loader/src/external/plti/src/plti.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/plti/src/plti.c
+rename to userspace/drroot_zygisk/loader/src/external/plti/src/plti.c
+diff --git a/userspace/folkzygisk/loader/src/external/plti/src/plti.h b/userspace/drroot_zygisk/loader/src/external/plti/src/plti.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/external/plti/src/plti.h
+rename to userspace/drroot_zygisk/loader/src/external/plti/src/plti.h
+diff --git a/userspace/folkzygisk/loader/src/include/daemon.h b/userspace/drroot_zygisk/loader/src/include/daemon.h
+similarity index 97%
+rename from userspace/folkzygisk/loader/src/include/daemon.h
+rename to userspace/drroot_zygisk/loader/src/include/daemon.h
+index 58cde71..27ad693 100644
+--- a/userspace/folkzygisk/loader/src/include/daemon.h
++++ b/userspace/drroot_zygisk/loader/src/include/daemon.h
+@@ -42,7 +42,7 @@ enum mount_namespace_state {
+ };
+ 
+ #include "drroot_zygisk_paths.h"
+-#define TMP_PATH FOLKZYGISK_RUNTIME_DIR
++#define TMP_PATH DRROOTZYGISK_RUNTIME_DIR
+ 
+ static inline const char *drroot_zygiskd_get_path() {
+   return TMP_PATH;
+diff --git a/userspace/folkzygisk/loader/src/include/elf_util.h b/userspace/drroot_zygisk/loader/src/include/elf_util.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/include/elf_util.h
+rename to userspace/drroot_zygisk/loader/src/include/elf_util.h
+diff --git a/userspace/folkzygisk/loader/src/include/logging.h b/userspace/drroot_zygisk/loader/src/include/logging.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/include/logging.h
+rename to userspace/drroot_zygisk/loader/src/include/logging.h
+diff --git a/userspace/folkzygisk/loader/src/include/misc.h b/userspace/drroot_zygisk/loader/src/include/misc.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/include/misc.h
+rename to userspace/drroot_zygisk/loader/src/include/misc.h
+diff --git a/userspace/folkzygisk/loader/src/include/socket_utils.h b/userspace/drroot_zygisk/loader/src/include/socket_utils.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/include/socket_utils.h
+rename to userspace/drroot_zygisk/loader/src/include/socket_utils.h
+diff --git a/userspace/folkzygisk/loader/src/injector/alloc.c b/userspace/drroot_zygisk/loader/src/injector/alloc.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/injector/alloc.c
+rename to userspace/drroot_zygisk/loader/src/injector/alloc.c
+diff --git a/userspace/folkzygisk/loader/src/injector/art_method.h b/userspace/drroot_zygisk/loader/src/injector/art_method.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/injector/art_method.h
+rename to userspace/drroot_zygisk/loader/src/injector/art_method.h
+diff --git a/userspace/folkzygisk/loader/src/injector/cpp_strings.c b/userspace/drroot_zygisk/loader/src/injector/cpp_strings.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/injector/cpp_strings.c
+rename to userspace/drroot_zygisk/loader/src/injector/cpp_strings.c
+diff --git a/userspace/folkzygisk/loader/src/injector/cpp_strings.h b/userspace/drroot_zygisk/loader/src/injector/cpp_strings.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/injector/cpp_strings.h
+rename to userspace/drroot_zygisk/loader/src/injector/cpp_strings.h
+diff --git a/userspace/folkzygisk/loader/src/injector/entry.c b/userspace/drroot_zygisk/loader/src/injector/entry.c
+similarity index 90%
+rename from userspace/folkzygisk/loader/src/injector/entry.c
+rename to userspace/drroot_zygisk/loader/src/injector/entry.c
+index b33d7c8..5a90846 100644
+--- a/userspace/folkzygisk/loader/src/injector/entry.c
++++ b/userspace/drroot_zygisk/loader/src/injector/entry.c
+@@ -16,7 +16,7 @@ void entry(void *addr, size_t size, int tango_flag, int clear_ptrace_msg) {
+   block_size = size;
+ 
+   struct stat self_stat;
+-  if (stat(FOLKZYGISK_ENGINE_DIR "/lib" LP_SELECT("", "64") "/libzygisk.so", &self_stat) != 0) {
++  if (stat(DRROOTZYGISK_ENGINE_DIR "/lib" LP_SELECT("", "64") "/libzygisk.so", &self_stat) != 0) {
+     PLOGE("Failed to stat self library");
+ 
+     return;
+diff --git a/userspace/folkzygisk/loader/src/injector/gen_jni_hooks.py b/userspace/drroot_zygisk/loader/src/injector/gen_jni_hooks.py
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/injector/gen_jni_hooks.py
+rename to userspace/drroot_zygisk/loader/src/injector/gen_jni_hooks.py
+diff --git a/userspace/folkzygisk/loader/src/injector/hook.c b/userspace/drroot_zygisk/loader/src/injector/hook.c
+similarity index 99%
+rename from userspace/folkzygisk/loader/src/injector/hook.c
+rename to userspace/drroot_zygisk/loader/src/injector/hook.c
+index 0645942..017e11c 100644
+--- a/userspace/folkzygisk/loader/src/injector/hook.c
++++ b/userspace/drroot_zygisk/loader/src/injector/hook.c
+@@ -641,7 +641,7 @@ static struct maps_info *get_loaded_libraries(void) {
+       .inode = self_ino,
+       .perms = PROT_READ,
+       .is_private = true,
+-      .path = strdup(FOLKZYGISK_ENGINE_DIR "/lib" LP_SELECT("", "64") "/libzygisk.so")
++      .path = strdup(DRROOTZYGISK_ENGINE_DIR "/lib" LP_SELECT("", "64") "/libzygisk.so")
+     };
+     if (!maps->maps[maps->length - 1].path) {
+       LOGE("Failed to duplicate path for DrRootZygisk");
+diff --git a/userspace/folkzygisk/loader/src/injector/hook.h b/userspace/drroot_zygisk/loader/src/injector/hook.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/injector/hook.h
+rename to userspace/drroot_zygisk/loader/src/injector/hook.h
+diff --git a/userspace/folkzygisk/loader/src/injector/jni_hooks.h b/userspace/drroot_zygisk/loader/src/injector/jni_hooks.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/injector/jni_hooks.h
+rename to userspace/drroot_zygisk/loader/src/injector/jni_hooks.h
+diff --git a/userspace/folkzygisk/loader/src/injector/module.h b/userspace/drroot_zygisk/loader/src/injector/module.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/injector/module.h
+rename to userspace/drroot_zygisk/loader/src/injector/module.h
+diff --git a/userspace/folkzygisk/loader/src/injector/ptrace_clear.c b/userspace/drroot_zygisk/loader/src/injector/ptrace_clear.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/injector/ptrace_clear.c
+rename to userspace/drroot_zygisk/loader/src/injector/ptrace_clear.c
+diff --git a/userspace/folkzygisk/loader/src/injector/ptrace_clear.h b/userspace/drroot_zygisk/loader/src/injector/ptrace_clear.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/injector/ptrace_clear.h
+rename to userspace/drroot_zygisk/loader/src/injector/ptrace_clear.h
+diff --git a/userspace/folkzygisk/loader/src/injector/registers.h b/userspace/drroot_zygisk/loader/src/injector/registers.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/injector/registers.h
+rename to userspace/drroot_zygisk/loader/src/injector/registers.h
+diff --git a/userspace/folkzygisk/loader/src/ptracer/main.c b/userspace/drroot_zygisk/loader/src/ptracer/main.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/ptracer/main.c
+rename to userspace/drroot_zygisk/loader/src/ptracer/main.c
+diff --git a/userspace/folkzygisk/loader/src/ptracer/monitor.c b/userspace/drroot_zygisk/loader/src/ptracer/monitor.c
+similarity index 98%
+rename from userspace/folkzygisk/loader/src/ptracer/monitor.c
+rename to userspace/drroot_zygisk/loader/src/ptracer/monitor.c
+index 87a6150..a30e73e 100644
+--- a/userspace/folkzygisk/loader/src/ptracer/monitor.c
++++ b/userspace/drroot_zygisk/loader/src/ptracer/monitor.c
+@@ -477,7 +477,7 @@ static bool ensure_daemon_created(bool is_64bit) {
+   }
+ 
+   if (pid == 0) {
+-    char daemon_name[PATH_MAX] = FOLKZYGISK_DAEMON_BASE;
++    char daemon_name[PATH_MAX] = DRROOTZYGISK_DAEMON_BASE;
+     strcat(daemon_name, is_64bit ? "64" : "32");
+ 
+     execl(daemon_name, daemon_name, NULL);
+@@ -527,7 +527,7 @@ static bool ensure_daemon_created(bool is_64bit) {
+     status##abi.zygote_pid = pid;                                     \
+     status##abi.zygote_start_ticks = process_start_ticks(pid);         \
+     update_status(NULL);                                             \
+-    tracer = FOLKZYGISK_TRACER_BASE # abi;                            \
++    tracer = DRROOTZYGISK_TRACER_BASE # abi;                            \
+     is_tango = false;                                                 \
+                                                                       \
+     if (should_stop_inject ## abi()) {                                \
+@@ -557,7 +557,7 @@ static bool ensure_daemon_created(bool is_64bit) {
+     status32.zygote_pid = pid;                                    \
+     status32.zygote_start_ticks = process_start_ticks(pid);        \
+     update_status(NULL);                                         \
+-    tracer = FOLKZYGISK_TRACER_BASE "32";                          \
++    tracer = DRROOTZYGISK_TRACER_BASE "32";                          \
+     is_tango = true;                                               \
+                                                                    \
+     if (should_stop_inject32()) {                                  \
+@@ -910,7 +910,7 @@ static void write_abi_status(FILE *file, const struct drroot_zygiskd_status *sta
+ }
+ 
+ static bool update_status(const char *message) {
+-  char temporary[] = FOLKZYGISK_STATE_FILE ".XXXXXX";
++  char temporary[] = DRROOTZYGISK_STATE_FILE ".XXXXXX";
+   int fd = mkstemp(temporary);
+   if (fd == -1) return false;
+   FILE *json = fdopen(fd, "w");
+@@ -933,7 +933,7 @@ static bool update_status(const char *message) {
+   fputs("}}\n", json);
+   bool ok = !ferror(json) && fflush(json) == 0 && fsync(fd) == 0;
+   if (fclose(json) != 0) ok = false;
+-  if (ok && rename(temporary, FOLKZYGISK_STATE_FILE) == 0) return true;
++  if (ok && rename(temporary, DRROOTZYGISK_STATE_FILE) == 0) return true;
+   unlink(temporary);
+   return false;
+ }
+@@ -947,7 +947,7 @@ static bool prepare_environment() {
+   if (!ok || strlen(boot_id) != 36) return false;
+   // ksud owns runtime directory creation, labeling and single-monitor locking.
+   struct stat info;
+-  return lstat(FOLKZYGISK_RUNTIME_DIR, &info) == 0 && S_ISDIR(info.st_mode)
++  return lstat(DRROOTZYGISK_RUNTIME_DIR, &info) == 0 && S_ISDIR(info.st_mode)
+          && info.st_uid == 0 && (info.st_mode & 0022) == 0;
+ }
+ 
+@@ -957,7 +957,7 @@ void init_monitor() {
+   if (!prepare_environment()) exit(1);
+ 
+   /* FinaSU: lifetime lock; children must not inherit it across exec. */
+-  int lock_fd = open(FOLKZYGISK_MONITOR_LOCK, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0600);
++  int lock_fd = open(DRROOTZYGISK_MONITOR_LOCK, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0600);
+   if (lock_fd < 0 || flock(lock_fd, LOCK_EX | LOCK_NB) != 0) exit(1);
+ 
+   if (!claim_init_tracer()) exit(1);
+diff --git a/userspace/folkzygisk/loader/src/ptracer/monitor.h b/userspace/drroot_zygisk/loader/src/ptracer/monitor.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/ptracer/monitor.h
+rename to userspace/drroot_zygisk/loader/src/ptracer/monitor.h
+diff --git a/userspace/folkzygisk/loader/src/ptracer/ptracer.c b/userspace/drroot_zygisk/loader/src/ptracer/ptracer.c
+similarity index 98%
+rename from userspace/folkzygisk/loader/src/ptracer/ptracer.c
+rename to userspace/drroot_zygisk/loader/src/ptracer/ptracer.c
+index f79b739..3299dad 100644
+--- a/userspace/folkzygisk/loader/src/ptracer/ptracer.c
++++ b/userspace/drroot_zygisk/loader/src/ptracer/ptracer.c
+@@ -203,7 +203,7 @@ bool trace_zygote(int pid, bool tango_flag) {
+   LOGD("Resolved __libc_init at %p (GOT slot %p)", (void *)libc_init_resolved, (void *)libc_init_got_slot);
+ 
+   if (STOPPED_WITH(SIGSTOP, PTRACE_EVENT_STOP)) {
+-    char *lib_path = FOLKZYGISK_ENGINE_DIR "/lib" LP_SELECT("", "64") "/libzygisk.so";
++    char *lib_path = DRROOTZYGISK_ENGINE_DIR "/lib" LP_SELECT("", "64") "/libzygisk.so";
+     if (!inject_on_main(pid, lib_path, libc_init_resolved, libc_init_got_slot, tango_flag)) {
+       LOGE("failed to inject");
+ 
+diff --git a/userspace/folkzygisk/loader/src/ptracer/remote_csoloader.c b/userspace/drroot_zygisk/loader/src/ptracer/remote_csoloader.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/ptracer/remote_csoloader.c
+rename to userspace/drroot_zygisk/loader/src/ptracer/remote_csoloader.c
+diff --git a/userspace/folkzygisk/loader/src/ptracer/remote_csoloader.h b/userspace/drroot_zygisk/loader/src/ptracer/remote_csoloader.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/ptracer/remote_csoloader.h
+rename to userspace/drroot_zygisk/loader/src/ptracer/remote_csoloader.h
+diff --git a/userspace/folkzygisk/loader/src/ptracer/utils.c b/userspace/drroot_zygisk/loader/src/ptracer/utils.c
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/ptracer/utils.c
+rename to userspace/drroot_zygisk/loader/src/ptracer/utils.c
+diff --git a/userspace/folkzygisk/loader/src/ptracer/utils.h b/userspace/drroot_zygisk/loader/src/ptracer/utils.h
+similarity index 100%
+rename from userspace/folkzygisk/loader/src/ptracer/utils.h
+rename to userspace/drroot_zygisk/loader/src/ptracer/utils.h
+diff --git a/userspace/folkzygisk/package.py b/userspace/drroot_zygisk/package.py
+similarity index 100%
+rename from userspace/folkzygisk/package.py
+rename to userspace/drroot_zygisk/package.py
+diff --git a/userspace/folkzygisk/test_package.py b/userspace/drroot_zygisk/test_package.py
+similarity index 100%
+rename from userspace/folkzygisk/test_package.py
+rename to userspace/drroot_zygisk/test_package.py
+diff --git a/userspace/folkzygisk/tests/test_package.py b/userspace/drroot_zygisk/tests/test_package.py
+similarity index 100%
+rename from userspace/folkzygisk/tests/test_package.py
+rename to userspace/drroot_zygisk/tests/test_package.py
+diff --git a/userspace/folkzygisk/tests/test_status.py b/userspace/drroot_zygisk/tests/test_status.py
+similarity index 98%
+rename from userspace/folkzygisk/tests/test_status.py
+rename to userspace/drroot_zygisk/tests/test_status.py
+index 38a6db4..e9fc5c2 100644
+--- a/userspace/folkzygisk/tests/test_status.py
++++ b/userspace/drroot_zygisk/tests/test_status.py
+@@ -22,7 +22,7 @@ class StatusTest(unittest.TestCase):
+                 '#include <stdio.h>\n#include <stdlib.h>\n#include <stdbool.h>\n'
+                 '#include <stdint.h>\n#include <string.h>\n#include <unistd.h>\n'
+                 '#include <errno.h>\n#include <sys/types.h>\n'
+-                '#define FOLKZYGISK_STATE_FILE "state.json"\n'
++                '#define DRROOTZYGISK_STATE_FILE "state.json"\n'
+                 + declarations + writer + '''
+ int main(void) {
+   strcpy(boot_id, "01234567-89ab-cdef-0123-456789abcdef");
+diff --git a/userspace/folkzygisk/tests/test_umount.py b/userspace/drroot_zygisk/tests/test_umount.py
+similarity index 100%
+rename from userspace/folkzygisk/tests/test_umount.py
+rename to userspace/drroot_zygisk/tests/test_umount.py
+diff --git a/userspace/folkzygisk/zygiskd/Makefile b/userspace/drroot_zygisk/zygiskd/Makefile
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/Makefile
+rename to userspace/drroot_zygisk/zygiskd/Makefile
+diff --git a/userspace/folkzygisk/zygiskd/src/companion.c b/userspace/drroot_zygisk/zygiskd/src/companion.c
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/src/companion.c
+rename to userspace/drroot_zygisk/zygiskd/src/companion.c
+diff --git a/userspace/folkzygisk/zygiskd/src/companion.h b/userspace/drroot_zygisk/zygiskd/src/companion.h
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/src/companion.h
+rename to userspace/drroot_zygisk/zygiskd/src/companion.h
+diff --git a/userspace/folkzygisk/zygiskd/src/constants.h b/userspace/drroot_zygisk/zygiskd/src/constants.h
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/src/constants.h
+rename to userspace/drroot_zygisk/zygiskd/src/constants.h
+diff --git a/userspace/folkzygisk/zygiskd/src/main.c b/userspace/drroot_zygisk/zygiskd/src/main.c
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/src/main.c
+rename to userspace/drroot_zygisk/zygiskd/src/main.c
+diff --git a/userspace/folkzygisk/zygiskd/src/root_impl/apatch.c b/userspace/drroot_zygisk/zygiskd/src/root_impl/apatch.c
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/src/root_impl/apatch.c
+rename to userspace/drroot_zygisk/zygiskd/src/root_impl/apatch.c
+diff --git a/userspace/folkzygisk/zygiskd/src/root_impl/apatch.h b/userspace/drroot_zygisk/zygiskd/src/root_impl/apatch.h
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/src/root_impl/apatch.h
+rename to userspace/drroot_zygisk/zygiskd/src/root_impl/apatch.h
+diff --git a/userspace/folkzygisk/zygiskd/src/root_impl/common.c b/userspace/drroot_zygisk/zygiskd/src/root_impl/common.c
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/src/root_impl/common.c
+rename to userspace/drroot_zygisk/zygiskd/src/root_impl/common.c
+diff --git a/userspace/folkzygisk/zygiskd/src/root_impl/common.h b/userspace/drroot_zygisk/zygiskd/src/root_impl/common.h
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/src/root_impl/common.h
+rename to userspace/drroot_zygisk/zygiskd/src/root_impl/common.h
+diff --git a/userspace/folkzygisk/zygiskd/src/root_impl/kernelsu.c b/userspace/drroot_zygisk/zygiskd/src/root_impl/kernelsu.c
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/src/root_impl/kernelsu.c
+rename to userspace/drroot_zygisk/zygiskd/src/root_impl/kernelsu.c
+diff --git a/userspace/folkzygisk/zygiskd/src/root_impl/kernelsu.h b/userspace/drroot_zygisk/zygiskd/src/root_impl/kernelsu.h
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/src/root_impl/kernelsu.h
+rename to userspace/drroot_zygisk/zygiskd/src/root_impl/kernelsu.h
+diff --git a/userspace/folkzygisk/zygiskd/src/root_impl/magisk.c b/userspace/drroot_zygisk/zygiskd/src/root_impl/magisk.c
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/src/root_impl/magisk.c
+rename to userspace/drroot_zygisk/zygiskd/src/root_impl/magisk.c
+diff --git a/userspace/folkzygisk/zygiskd/src/root_impl/magisk.h b/userspace/drroot_zygisk/zygiskd/src/root_impl/magisk.h
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/src/root_impl/magisk.h
+rename to userspace/drroot_zygisk/zygiskd/src/root_impl/magisk.h
+diff --git a/userspace/folkzygisk/zygiskd/src/utils.c b/userspace/drroot_zygisk/zygiskd/src/utils.c
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/src/utils.c
+rename to userspace/drroot_zygisk/zygiskd/src/utils.c
+diff --git a/userspace/folkzygisk/zygiskd/src/utils.h b/userspace/drroot_zygisk/zygiskd/src/utils.h
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/src/utils.h
+rename to userspace/drroot_zygisk/zygiskd/src/utils.h
+diff --git a/userspace/folkzygisk/zygiskd/src/zygiskd.c b/userspace/drroot_zygisk/zygiskd/src/zygiskd.c
+similarity index 99%
+rename from userspace/folkzygisk/zygiskd/src/zygiskd.c
+rename to userspace/drroot_zygisk/zygiskd/src/zygiskd.c
+index 56c006d..06b56cd 100644
+--- a/userspace/folkzygisk/zygiskd/src/zygiskd.c
++++ b/userspace/drroot_zygisk/zygiskd/src/zygiskd.c
+@@ -41,11 +41,11 @@ struct rzd_info_payload {
+ } __attribute__((packed));
+ 
+ #define PATH_MODULES_DIR "/data/adb/modules"
+-#define TMP_PATH FOLKZYGISK_RUNTIME_DIR
++#define TMP_PATH DRROOTZYGISK_RUNTIME_DIR
+ #define CONTROLLER_SOCKET TMP_PATH "/init_monitor"
+ #define PATH_CP_NAME TMP_PATH "/" LP_SELECT("cp32.sock", "cp64.sock")
+-#define ZYGISKD_FILE FOLKZYGISK_DAEMON_BASE LP_SELECT("32", "64")
+-#define ZYGISKD_PATH FOLKZYGISK_DAEMON_BASE LP_SELECT("32", "64")
++#define ZYGISKD_FILE DRROOTZYGISK_DAEMON_BASE LP_SELECT("32", "64")
++#define ZYGISKD_PATH DRROOTZYGISK_DAEMON_BASE LP_SELECT("32", "64")
+ 
+ #ifdef __aarch64__
+   #define ARCH_STR "arm64-v8a"
+diff --git a/userspace/folkzygisk/zygiskd/src/zygiskd.h b/userspace/drroot_zygisk/zygiskd/src/zygiskd.h
+similarity index 100%
+rename from userspace/folkzygisk/zygiskd/src/zygiskd.h
+rename to userspace/drroot_zygisk/zygiskd/src/zygiskd.h
+diff --git a/userspace/folkzygisk/include/folkzygisk_paths.h b/userspace/folkzygisk/include/folkzygisk_paths.h
+deleted file mode 100644
+index bcd855d..0000000
+--- a/userspace/folkzygisk/include/folkzygisk_paths.h
++++ /dev/null
+@@ -1,14 +0,0 @@
+-/* FinaSU adaptation of DrRootZygisk: shared built-in engine/runtime paths.
+- * Upstream copyright and license notices remain in LICENSE/NOTICE.
+- */
+-#ifndef FOLKZYGISK_PATHS_H
+-#define FOLKZYGISK_PATHS_H
+-
+-#define FOLKZYGISK_ENGINE_DIR "/data/adb/ksu/bin/drroot_zygisk"
+-#define FOLKZYGISK_RUNTIME_DIR "/data/adb/ksu/.zygisk"
+-#define FOLKZYGISK_STATE_FILE FOLKZYGISK_RUNTIME_DIR "/state.json"
+-#define FOLKZYGISK_MONITOR_LOCK FOLKZYGISK_RUNTIME_DIR "/monitor.lock"
+-#define FOLKZYGISK_DAEMON_BASE FOLKZYGISK_ENGINE_DIR "/bin/zygiskd"
+-#define FOLKZYGISK_TRACER_BASE FOLKZYGISK_ENGINE_DIR "/bin/zygisk-ptrace"
+-
+-#endif
+diff --git a/userspace/ksud/src/sui.rs b/userspace/ksud/src/sui.rs
+index 394fbcb..9577d2d 100644
+--- a/userspace/ksud/src/sui.rs
++++ b/userspace/ksud/src/sui.rs
+@@ -15,9 +15,9 @@ use std::path::{Path, PathBuf};
+ use std::process::{Child, Command as Process, Stdio};
+ use std::time::{Duration, Instant};
+ 
+-pub const MODULE_ID: &str = "finasu-sui";
++pub const MODULE_ID: &str = "drrootsu_sui";
+ const MODULES: &str = "/data/adb/modules";
+-const MODULE_DIR: &str = "/data/adb/modules/finasu-sui";
++const MODULE_DIR: &str = "/data/adb/modules/drrootsu_sui";
+ const STATE_DIR: &str = "/data/adb/ksu/sui";
+ const STATE: &str = "/data/adb/ksu/sui/state.json";
+ const BOOT_MARKER: &str = "/data/adb/ksu/sui/boot";
+@@ -314,8 +314,8 @@ fn publish(payload: &Payload, disabled: bool) -> Result<()> {
+     fs::create_dir_all(MODULES)?;
+     let pid = std::process::id();
+     let target = PathBuf::from(MODULE_DIR);
+-    let incoming = Path::new(MODULES).join(format!(".finasu-sui.new.{pid}"));
+-    let outgoing = Path::new(MODULES).join(format!(".finasu-sui.old.{pid}"));
++    let incoming = Path::new(MODULES).join(format!(".drrootsu_sui.new.{pid}"));
++    let outgoing = Path::new(MODULES).join(format!(".drrootsu_sui.old.{pid}"));
+     if incoming.exists() {
+         fs::remove_dir_all(&incoming)?;
+     }
+@@ -738,7 +738,7 @@ fn uninstall(purge: bool) -> Result<()> {
+             }
+         }
+         let removed =
+-            Path::new(MODULES).join(format!(".finasu-sui.removed.{}", std::process::id()));
++            Path::new(MODULES).join(format!(".drrootsu_sui.removed.{}", std::process::id()));
+         fs::rename(module, &removed).context("Detach the Sui module directory")?;
+         fs::remove_dir_all(&removed)?;
+     }
+diff --git a/userspace/ksud/src/zygisk.rs b/userspace/ksud/src/zygisk.rs
+index fe66c41..3e04fbd 100644
+--- a/userspace/ksud/src/zygisk.rs
++++ b/userspace/ksud/src/zygisk.rs
+@@ -1138,7 +1138,7 @@ pub fn run(command: &Command) -> Result<()> {
+             let blockers = enable_blockers(engine, blocked);
+             ensure!(
+                 blockers.is_empty(),
+-                "FOLKZYGISK_UNAVAILABLE: {}",
++                "DRROOTZYGISK_UNAVAILABLE: {}",
+                 blockers.join(", ")
+             );
+             write_config(Path::new(CONFIG), &Config { enabled: true })?;
+diff --git a/userspace/sui/module.gradle.kts b/userspace/sui/module.gradle.kts
+index dcfba21..a5bf8bd 100644
+--- a/userspace/sui/module.gradle.kts
++++ b/userspace/sui/module.gradle.kts
+@@ -43,7 +43,7 @@ val gitCommitId = (payloadVersion["upstream_commit"] ?: "unknown").take(8)
+ val gitCommitCount = payloadVersion["version_code"]?.toIntOrNull() ?: 1
+ 
+ val moduleLibraryName = "sui"
+-val moduleId = "finasu-sui"
++val moduleId = "drrootsu_sui"
+ val moduleName = "Sui (FinaSU)"
+ val moduleAuthor = "Sui Contributors, FinaSU"
+ val moduleDescription = "Sui built into FinaSU: Shizuku API for apps that support it. Requires a working Zygisk provider."
+diff --git a/website/docs/builtin/folkzygisk.md b/website/docs/builtin/drroot_zygisk.md
+similarity index 100%
+rename from website/docs/builtin/folkzygisk.md
+rename to website/docs/builtin/drroot_zygisk.md
+diff --git a/website/docs/builtin/sui.md b/website/docs/builtin/sui.md
+index 32db82a..8f88dab 100644
+--- a/website/docs/builtin/sui.md
++++ b/website/docs/builtin/sui.md
+@@ -121,7 +121,7 @@ Sui 不是在管理器界面内常驻运行。它需要经过载荷发布、系
+ - 发布载荷
+   time=步骤 1 type=info
+ 
+-  `ksud sui enable` 校验内置载荷文件哈希，将内容发布到 `finasu-sui` 模块目录，并登记“下次启动应启用 Sui”。
++  `ksud sui enable` 校验内置载荷文件哈希，将内容发布到 `drrootsu_sui` 模块目录，并登记“下次启动应启用 Sui”。
+ 
+ - Zygisk 注入
+   time=步骤 2 type=tip
+@@ -199,7 +199,7 @@ flowchart LR
+ 
+ - **检测到其他 Sui**
+ 
+-  系统里存在冲突目录 `/data/adb/modules/zygisk-sui` 或其更新目录。移除旧 Sui，只保留 FinaSU 的 `finasu-sui`，再重启。
++  系统里存在冲突目录 `/data/adb/modules/zygisk-sui` 或其更新目录。移除旧 Sui，只保留 FinaSU 的 `drrootsu_sui`，再重启。
+ 
+ - **载荷缺失或版本过旧**
+ 
+@@ -351,7 +351,7 @@ Sui 的模块载荷、运行状态、日志和管理器身份分开保存。不
+ 
+ ::: file-tree title="Sui 主要目录"
+ 
+-- /data/adb/modules/finasu-sui
++- /data/adb/modules/drrootsu_sui
+   - module.prop  # 内置模块信息
+   - sui.dex
+   - sui.apk
+@@ -455,7 +455,7 @@ Root 模式以内核认可的 root 身份执行，能力更高、风险也更高
+ 
+ ::: danger 不要同时安装两个 Sui
+ 
+-不要同时保留 `finasu-sui` 和 `/data/adb/modules/zygisk-sui`。重复的 Sui 服务会竞争 Binder 与权限状态，FinaSU 会阻止启用并报告冲突。
++不要同时保留 `drrootsu_sui` 和 `/data/adb/modules/zygisk-sui`。重复的 Sui 服务会竞争 Binder 与权限状态，FinaSU 会阻止启用并报告冲突。
+ 
+ :::
+ 
+diff --git a/website/docs/en/builtin/folkzygisk.md b/website/docs/en/builtin/drroot_zygisk.md
+similarity index 100%
+rename from website/docs/en/builtin/folkzygisk.md
+rename to website/docs/en/builtin/drroot_zygisk.md
+diff --git a/website/docs/en/builtin/sui.md b/website/docs/en/builtin/sui.md
+index d7a947e..1595360 100644
+--- a/website/docs/en/builtin/sui.md
++++ b/website/docs/en/builtin/sui.md
+@@ -121,7 +121,7 @@ Sui does not run persistently inside the Manager UI. It goes through payload pub
+ - Publish the payload
+   time=Step 1 type=info
+ 
+-  `ksud sui enable` verifies the hash of the built-in payload files, publishes the contents to the `finasu-sui` module directory, and records that "Sui should be enabled on the next boot".
++  `ksud sui enable` verifies the hash of the built-in payload files, publishes the contents to the `drrootsu_sui` module directory, and records that "Sui should be enabled on the next boot".
+ 
+ - Zygisk injection
+   time=Step 2 type=tip
+@@ -199,7 +199,7 @@ The Manager's switch means "whether the user wants Sui enabled", while the runti
+ 
+ - **Another Sui detected**
+ 
+-  A conflicting directory `/data/adb/modules/zygisk-sui` or its update directory exists on the system. Remove the old Sui, keep only FinaSU's `finasu-sui`, then reboot.
++  A conflicting directory `/data/adb/modules/zygisk-sui` or its update directory exists on the system. Remove the old Sui, keep only FinaSU's `drrootsu_sui`, then reboot.
+ 
+ - **Payload missing or too old**
+ 
+@@ -351,7 +351,7 @@ Sui's module payload, runtime state, logs and Manager identity are stored separa
+ 
+ ::: file-tree title="Main Sui directories"
+ 
+-- /data/adb/modules/finasu-sui
++- /data/adb/modules/drrootsu_sui
+   - module.prop  # built-in module information
+   - sui.dex
+   - sui.apk
+@@ -455,7 +455,7 @@ Check in the following order when a problem occurs, instead of modifying system
+ 
+ ::: danger Do Not Install Two Sui at the Same Time
+ 
+-Do not keep both `finasu-sui` and `/data/adb/modules/zygisk-sui`. Duplicate Sui services compete for Binder and permission state, and FinaSU blocks enabling and reports the conflict.
++Do not keep both `drrootsu_sui` and `/data/adb/modules/zygisk-sui`. Duplicate Sui services compete for Binder and permission state, and FinaSU blocks enabling and reports the conflict.
+ 
+ :::
+ 
+diff --git a/website/docs/en/manager/storage.md b/website/docs/en/manager/storage.md
+index f75d38c..3f9d98e 100644
+--- a/website/docs/en/manager/storage.md
++++ b/website/docs/en/manager/storage.md
+@@ -162,13 +162,13 @@ Plugins are installed in `/data/adb/plugins/<plugin-id>/`:
+ | --- | --- |
+ | `/data/adb/ksu/profile/templates/` | App Profile templates. |
+ | `/data/adb/ksu/profile/selinux/` | SELinux rules used by app Root profiles. |
+-| `/data/adb/modules/finasu-sui/` | The Sui payload module directory. |
++| `/data/adb/modules/drrootsu_sui/` | The Sui payload module directory. |
+ | `/data/adb/ksu/sui/` | Sui state, boot markers, manager identity, and daemon logs. |
+ | `/data/adb/ksu/sui.lock` | The Sui lifecycle operation lock. |
+ 
+ ::::
+ 
+-Do not delete the `finasu-sui` directory by hand to "turn off Sui". Sui has its own start, stop, uninstall, and payload management flow; see the [Sui Guide](/en/builtin/sui/).
++Do not delete the `drrootsu_sui` directory by hand to "turn off Sui". Sui has its own start, stop, uninstall, and payload management flow; see the [Sui Guide](/en/builtin/sui/).
+ 
+ ## Logs
+ 
+diff --git a/website/docs/manager/storage.md b/website/docs/manager/storage.md
+index 629fb70..f59e2a9 100644
+--- a/website/docs/manager/storage.md
++++ b/website/docs/manager/storage.md
+@@ -162,13 +162,13 @@ FinaSU 与其他 Root 组件共享 `/data/adb`。这里的目录包含授权、
+ | --- | --- |
+ | `/data/adb/ksu/profile/templates/` | App Profile 模板。 |
+ | `/data/adb/ksu/profile/selinux/` | 应用 Root Profile 使用的 SELinux 规则。 |
+-| `/data/adb/modules/finasu-sui/` | Sui 载荷模块目录。 |
++| `/data/adb/modules/drrootsu_sui/` | Sui 载荷模块目录。 |
+ | `/data/adb/ksu/sui/` | Sui 状态、启动标记、管理器身份与守护进程日志。 |
+ | `/data/adb/ksu/sui.lock` | Sui 生命周期操作锁。 |
+ 
+ ::::
+ 
+-不要手工删除 `finasu-sui` 目录来“关闭 Sui”；Sui 有独立启停、卸载和载荷管理流程，见 [Sui 使用指南](/builtin/sui/)。
++不要手工删除 `drrootsu_sui` 目录来“关闭 Sui”；Sui 有独立启停、卸载和载荷管理流程，见 [Sui 使用指南](/builtin/sui/)。
+ 
+ ## 日志
+ 

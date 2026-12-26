@@ -59,14 +59,14 @@ internal suspend fun isDownloadAvailable(uri: Uri): Boolean = withContext(Dispat
 /**
  * The release feed the manager checks for updates.
  *
- * It must point at FinaSU's own repository: pointing it upstream (tiann/KernelSU) compared a FinaSU
- * build against KernelSU's releases, so once upstream's version code overtook FinaSU's the manager
- * would have offered the KernelSU APK as a FinaSU update.
+ * It must point at DrRootSU's own repository: pointing it upstream (tiann/KernelSU) compared a DrRootSU
+ * build against KernelSU's releases, so once upstream's version code overtook DrRootSU's the manager
+ * would have offered the KernelSU APK as a DrRootSU update.
  */
-private const val MANAGER_RELEASES_API = "https://api.github.com/repos/LyraVoid/FinaSU/releases/latest"
-private const val MANAGER_RELEASE_DOWNLOAD_PREFIX = "https://github.com/LyraVoid/FinaSU/releases/download/"
+private const val MANAGER_RELEASES_API = "https://api.github.com/repos/LyraVoid/DrRootSU/releases/latest"
+private const val MANAGER_RELEASE_DOWNLOAD_PREFIX = "https://github.com/LyraVoid/DrRootSU/releases/download/"
 
-/** Only FinaSU's own release assets are accepted for the in-app manager update. */
+/** Only DrRootSU's own release assets are accepted for the in-app manager update. */
 internal fun isManagerReleaseUrl(url: String): Boolean = url.startsWith(MANAGER_RELEASE_DOWNLOAD_PREFIX)
 
 /** Release assets are named `<manager>_v<versionName>_<versionCode>-<buildType>.apk`. */
