@@ -1,21 +1,21 @@
 <div align="center">
-<img src="logo.png" width="180" alt="FinaSU logo">
+<img src="logo.png" width="180" alt="DrRootSU logo">
 
-[![Latest Release](https://img.shields.io/github/v/release/LyraVoid/FinaSU?label=Release&logo=github)](https://github.com/LyraVoid/FinaSU/releases/latest)
-[![Telegram](https://img.shields.io/badge/Telegram-FinaSU-blue?logo=telegram)](https://t.me/FinaSU)
-[![License](https://img.shields.io/github/license/LyraVoid/FinaSU?logo=gnu)](/LICENSE)
+[![Latest Release](https://img.shields.io/github/v/release/LyraVoid/DrRootSU?label=Release&logo=github)](https://github.com/LyraVoid/DrRootSU/releases/latest)
+[![Telegram](https://img.shields.io/badge/Telegram-DrRootSU-blue?logo=telegram)](https://t.me/DrRootSU)
+[![License](https://img.shields.io/github/license/LyraVoid/DrRootSU?logo=gnu)](/LICENSE)
 
 </div>
 
 **语言：** [English](./README.md) / [中文](./README_CN.md)
 
-FinaSU 是基于 [KernelSU](https://github.com/tiann/KernelSU) 构建的 Android 内核级 Root 方案，集成了内核 `su` 与 Root 权限管理、模块系统、内置 Zygisk 引擎、SUSFS 支持以及可配置的现代化管理器。
+DrRootSU 是基于 [KernelSU](https://github.com/tiann/KernelSU) 构建的 Android 内核级 Root 方案，集成了内核 `su` 与 Root 权限管理、模块系统、内置 Zygisk 引擎、SUSFS 支持以及可配置的现代化管理器。
 
 ---
 
 ## 功能概览
 
-FinaSU 提供：
+DrRootSU 提供：
 
 - 内核级 `su` 与基于白名单的 Root 权限管理
 - 基于 overlayfs 与 metamodule 的类 Magisk 模块系统
@@ -25,7 +25,7 @@ FinaSU 提供：
 - SUSFS 支持，按内核能力开关
 - 编译期 syscall Hook 选择：默认 Tracepoint，ARM64 Built-In 内核可选择 SUSFS Inline
 - 内核级隐藏：挂载隐藏、SELinux 隐藏、AVC 日志伪装与卸载策略
-- `.fpt` 主题，与 FolkPatch 互通，并提供在线主题商店
+- `.fpt` 主题，与 DrRootZygisk 互通，并提供在线主题商店
 - 多页壁纸、自定义字体与启动图标切换
 - 模块仓库浏览与一键安装
 - 应用内语言切换与社区翻译
@@ -47,7 +47,7 @@ FinaSU 提供：
 
 ### KernelSU 模块
 
-标准 KernelSU 模块由管理器管理。同一时间只允许一个 metamodule 提供挂载后端；当已启用的 metamodule 与内置引擎不兼容时，FinaSU 会给出提示。
+标准 KernelSU 模块由管理器管理。同一时间只允许一个 metamodule 提供挂载后端；当已启用的 metamodule 与内置引擎不兼容时，DrRootSU 会给出提示。
 
 ### DrRootZygisk
 
@@ -55,7 +55,7 @@ DrRootZygisk 是内置的 Zygisk 引擎。管理器提供安装与激活控制�
 
 ### Sui
 
-Sui 是内置的 Shizuku API 后端：使用 Shizuku 的应用直接走该扩展，无需另装 Shizuku。载荷由本仓库构建并内置于 ksud，因此安装、启停与修复都由 FinaSU 负责，不走 Sui 自带安装器；注入的 root 与 shell 服务由 `ksud` 监管。
+Sui 是内置的 Shizuku API 后端：使用 Shizuku 的应用直接走该扩展，无需另装 Shizuku。载荷由本仓库构建并内置于 ksud，因此安装、启停与修复都由 DrRootSU 负责，不走 Sui 自带安装器；注入的 root 与 shell 服务由 `ksud` 监管。
 
 界面完全由管理器提供：逐应用的 Shizuku 权限列表、默认权限、对 Sui 隐藏的应用、诊断信息，以及真实请求的授权弹窗——请求经管理通道回传。上游 Sui 自带的界面不再随包提供。
 
@@ -87,7 +87,7 @@ NoMount 是内建的 VFS 路径重定向后端：不产生任何挂载，而是�
 
 ## 下载与安装
 
-1. 从[发布页面](https://github.com/LyraVoid/FinaSU/releases/latest)下载最新安装包。
+1. 从[发布页面](https://github.com/LyraVoid/DrRootSU/releases/latest)下载最新安装包。
 2. 在设备上安装管理器。
 3. 按应用内引导安装内核模块、修补 boot 镜像，或刷入 AnyKernel3 包。
 
@@ -114,7 +114,7 @@ NoMount 是内建的 VFS 路径重定向后端：不产生任何挂载，而是�
 - [SUSFS](https://gitlab.com/simonpunk/susfs4ksu)：内核级隐藏
 - [Sui](https://github.com/XiaoTong6666/Sui)：内置 Shizuku API 后端实现
 - [Shizuku-API](https://github.com/RikkaApps/Shizuku-API)：扩展实现的 Shizuku 客户端 API 库
-- [FolkPatch](https://github.com/LyraVoid/FolkPatch)：主题格式与设计参考
+- [DrRootZygisk](https://github.com/LyraVoid/DrRootZygisk)：主题格式与设计参考
 - [MMRL](https://github.com/MMRLApp/MMRL)：模块仓库格式参考
 
 ## 许可证
@@ -124,4 +124,4 @@ NoMount 是内建的 VFS 路径重定向后端：不产生任何挂载，而是�
 
 ## 社区
 
-- Telegram：[**@FinaSU**](https://t.me/FinaSU)
+- Telegram：[**@DrRootSU**](https://t.me/DrRootSU)

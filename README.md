@@ -1,21 +1,21 @@
 <div align="center">
-<img src="logo.png" width="180" alt="FinaSU logo">
+<img src="logo.png" width="180" alt="DrRootSU logo">
 
-[![Latest Release](https://img.shields.io/github/v/release/LyraVoid/FinaSU?label=Release&logo=github)](https://github.com/LyraVoid/FinaSU/releases/latest)
-[![Telegram](https://img.shields.io/badge/Telegram-FinaSU-blue?logo=telegram)](https://t.me/FinaSU)
-[![License](https://img.shields.io/github/license/LyraVoid/FinaSU?logo=gnu)](/LICENSE)
+[![Latest Release](https://img.shields.io/github/v/release/LyraVoid/DrRootSU?label=Release&logo=github)](https://github.com/LyraVoid/DrRootSU/releases/latest)
+[![Telegram](https://img.shields.io/badge/Telegram-DrRootSU-blue?logo=telegram)](https://t.me/DrRootSU)
+[![License](https://img.shields.io/github/license/LyraVoid/DrRootSU?logo=gnu)](/LICENSE)
 
 </div>
 
 **Language:** [English](./README.md) / [中文](./README_CN.md)
 
-FinaSU is a kernel-based root solution for Android, built on [KernelSU](https://github.com/tiann/KernelSU). It combines kernel-level `su` and root access management with a module system, a built-in Zygisk engine, SUSFS support, and a configurable modern manager.
+DrRootSU is a kernel-based root solution for Android, built on [KernelSU](https://github.com/tiann/KernelSU). It combines kernel-level `su` and root access management with a module system, a built-in Zygisk engine, SUSFS support, and a configurable modern manager.
 
 ---
 
 ## Overview
 
-FinaSU provides:
+DrRootSU provides:
 
 - Kernel-based `su` with whitelist-based root access management
 - A Magisk-like module system based on overlayfs and metamodules
@@ -25,7 +25,7 @@ FinaSU provides:
 - SUSFS support, gated by kernel capability
 - Compile-time syscall hook selection: Tracepoint by default, or SUSFS Inline for ARM64 Built-In kernels
 - Kernel-level hiding: mount hiding, SELinux hiding, AVC log spoofing, and unmount policy
-- `.fpt` themes with FolkPatch-compatible exchange, plus an online theme store
+- `.fpt` themes with DrRootZygisk-compatible exchange, plus an online theme store
 - Multi-page wallpapers, custom fonts, and a launcher icon switcher
 - Module repository browsing and one-tap installation
 - An in-app language picker with community translations
@@ -47,7 +47,7 @@ FinaSU provides:
 
 ### KernelSU modules
 
-Standard KernelSU modules are managed from the manager. A single active metamodule can provide the mount backend, and FinaSU warns when an enabled metamodule may not be compatible with the built-in engine.
+Standard KernelSU modules are managed from the manager. A single active metamodule can provide the mount backend, and DrRootSU warns when an enabled metamodule may not be compatible with the built-in engine.
 
 ### DrRootZygisk
 
@@ -55,7 +55,7 @@ DrRootZygisk is a built-in Zygisk engine. The manager exposes its installation a
 
 ### Sui
 
-Sui is the built-in Shizuku API backend, for the apps that talk to Shizuku: they reach this extension instead of a separate Shizuku installation. The payload is built by this repository and embedded in ksud, so installation, enable and disable, and repair belong to FinaSU rather than to Sui's own installer, and `ksud` supervises the injected root and shell servers.
+Sui is the built-in Shizuku API backend, for the apps that talk to Shizuku: they reach this extension instead of a separate Shizuku installation. The payload is built by this repository and embedded in ksud, so installation, enable and disable, and repair belong to DrRootSU rather than to Sui's own installer, and `ksud` supervises the injected root and shell servers.
 
 The manager hosts the whole interface: the per-app Shizuku permission list, the default permission, the apps hidden from Sui, diagnostics, and the prompt for a real permission request, which is answered over the management channel. Sui's own management UI is not shipped.
 
@@ -87,7 +87,7 @@ English and Chinese are the reference languages. Only submit corrections for the
 
 ## Download and Installation
 
-1. Download the latest package from the [Releases page](https://github.com/LyraVoid/FinaSU/releases/latest).
+1. Download the latest package from the [Releases page](https://github.com/LyraVoid/DrRootSU/releases/latest).
 2. Install the manager on the device.
 3. Follow the in-app flow to install the kernel module, patch a boot image, or flash an AnyKernel3 package.
 
@@ -114,7 +114,7 @@ See [AGENTS.md](./AGENTS.md) for the per-component build and check commands.
 - [SUSFS](https://gitlab.com/simonpunk/susfs4ksu) - kernel-level hiding
 - [Sui](https://github.com/XiaoTong6666/Sui) - the built-in Shizuku API backend
 - [Shizuku-API](https://github.com/RikkaApps/Shizuku-API) - the Shizuku client API library
-- [FolkPatch](https://github.com/LyraVoid/FolkPatch) - theme format and design reference
+- [DrRootZygisk](https://github.com/LyraVoid/DrRootZygisk) - theme format and design reference
 - [MMRL](https://github.com/MMRLApp/MMRL) - module repository format reference
 
 ## License
@@ -124,4 +124,4 @@ See [AGENTS.md](./AGENTS.md) for the per-component build and check commands.
 
 ## Community
 
-- Telegram: [@FinaSU](https://t.me/FinaSU)
+- Telegram: [@DrRootSU](https://t.me/DrRootSU)
