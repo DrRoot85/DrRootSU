@@ -245,6 +245,9 @@ build_drroot_zygisk() {
     local ndk="${ANDROID_NDK_HOME:-}"
     [[ -n "$ndk" ]] || die "ANDROID_NDK_HOME is not set"
 
+    local zygisk_dir="userspace/folkzygisk"
+    [[ -f "$zygisk_dir/Makefile" ]] || die "Zygisk Makefile not found at $zygisk_dir/Makefile"
+
     local abi assets archs=() built=" " destination
     for abi in $ABIS; do
         case "$abi" in
@@ -257,7 +260,7 @@ build_drroot_zygisk() {
                 archs=(x86_64 x86)
                 ;;
             *)
-                warn "DrRootZygisk has no package target for $abi; skipping"
+                warn "folkzygisk has no package target for $abi; skipping"
                 continue
                 ;;
         esac
@@ -266,17 +269,19 @@ build_drroot_zygisk() {
         fi
         built+="$assets "
 
-        log "building DrRootZygisk for ${archs[*]}"
-        make -C userspace/drroot_zygisk BUILD_TYPE=release ARCHS="${archs[*]}" \
+        log "building folkzygisk for ${archs[*]}"
+        make -C "$zygisk_dir" BUILD_TYPE=release ARCHS="${archs[*]}" \
             NDK_PATH="$ndk"
 
-        destination="userspace/ksud/bin/$assets/drroot_zygisk"
-        [[ "$destination" == userspace/ksud/bin/*/drroot_zygisk ]] ||
-            die "unsafe DrRootZygisk asset path: $destination"
-        rm -rf -- "$destination"
-        python3 userspace/drroot_zygisk/package.py \
-            --stage userspace/drroot_zygisk/build/stage/release \
-            --assets "userspace/ksud/bin/$assets" --target "$assets"
+        if [[ -f "$zygisk_dir/package.py" ]]; then
+            destination="userspace/ksud/bin/$assets/folkzygisk"
+            rm -rf -- "$destination"
+            python3 "$zygisk_dir/package.py" \
+                --stage "$zygisk_dir/build/stage/release" \
+                --assets "userspace/ksud/bin/$assets" --target "$assets"
+        else
+            warn "$zygisk_dir/package.py not found; check its build/stage output path before staging into userspace/ksud/bin/$assets"
+        fi
     done
 }
 
