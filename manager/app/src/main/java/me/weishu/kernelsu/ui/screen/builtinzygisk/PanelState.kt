@@ -7,29 +7,29 @@ import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.ui.graphics.vector.ImageVector
 import me.weishu.kernelsu.R
-import me.weishu.kernelsu.data.model.FolkZygiskStatus
+import me.weishu.kernelsu.data.model.DrRootZygiskStatus
 import me.weishu.kernelsu.data.model.RuntimeStatus
 
 enum class PanelAction(val title: Int, val consequence: Int, val icon: ImageVector) {
-    Enable(R.string.folkzygisk_next_enabled, R.string.folkzygisk_reboot_required, Icons.Filled.PowerSettingsNew),
-    Disable(R.string.folkzygisk_next_disabled, R.string.folkzygisk_reboot_required, Icons.Filled.PowerSettingsNew),
-    Recover(R.string.folkzygisk_recover, R.string.folkzygisk_recover_summary, Icons.Filled.Build),
+    Enable(R.string.drroot_zygisk_next_enabled, R.string.drroot_zygisk_reboot_required, Icons.Filled.PowerSettingsNew),
+    Disable(R.string.drroot_zygisk_next_disabled, R.string.drroot_zygisk_reboot_required, Icons.Filled.PowerSettingsNew),
+    Recover(R.string.drroot_zygisk_recover, R.string.drroot_zygisk_recover_summary, Icons.Filled.Build),
     Reset(R.string.fz_reset, R.string.fz_reset_hint, Icons.Filled.RestartAlt),
     Install(R.string.fz_install, R.string.fz_install_hint, Icons.Filled.Download),
 }
 
 enum class Phase(val title: Int, val hint: Int) {
-    Injected(R.string.folkzygisk_injected, R.string.fz_healthy),
-    Partial(R.string.folkzygisk_partial, R.string.fz_check_abi),
-    External(R.string.fz_external, R.string.folkzygisk_external_precedence),
-    Protected(R.string.folkzygisk_startup_protection, R.string.folkzygisk_startup_paused),
-    Missing(R.string.folkzygisk_engine_missing, R.string.fz_install_hint),
-    Update(R.string.fz_update, R.string.folkzygisk_reboot_required),
-    Failed(R.string.folkzygisk_failed, R.string.fz_check_abi),
-    Starting(R.string.folkzygisk_starting, R.string.fz_check_abi),
-    Pending(R.string.folkzygisk_next_enabled, R.string.folkzygisk_reboot_required),
-    Unverified(R.string.folkzygisk_unverified, R.string.fz_check_abi),
-    Disabled(R.string.folkzygisk_next_disabled, R.string.fz_off_hint),
+    Injected(R.string.drroot_zygisk_injected, R.string.fz_healthy),
+    Partial(R.string.drroot_zygisk_partial, R.string.fz_check_abi),
+    External(R.string.fz_external, R.string.drroot_zygisk_external_precedence),
+    Protected(R.string.drroot_zygisk_startup_protection, R.string.drroot_zygisk_startup_paused),
+    Missing(R.string.drroot_zygisk_engine_missing, R.string.fz_install_hint),
+    Update(R.string.fz_update, R.string.drroot_zygisk_reboot_required),
+    Failed(R.string.drroot_zygisk_failed, R.string.fz_check_abi),
+    Starting(R.string.drroot_zygisk_starting, R.string.fz_check_abi),
+    Pending(R.string.drroot_zygisk_next_enabled, R.string.drroot_zygisk_reboot_required),
+    Unverified(R.string.drroot_zygisk_unverified, R.string.fz_check_abi),
+    Disabled(R.string.drroot_zygisk_next_disabled, R.string.fz_off_hint),
 }
 
 data class AbiRow(val bits: String, val label: Int, val reason: String?, val daemonPid: Int?, val zygotePid: Int?)
@@ -47,18 +47,18 @@ data class PanelState(
 }
 
 internal fun failureHint(code: String) = when (code) {
-    "engine_missing" -> R.string.folkzygisk_failure_engine_missing
+    "engine_missing" -> R.string.drroot_zygisk_failure_engine_missing
     "engine_update_failed" -> R.string.fz_update_failed
-    "runtime_unsafe" -> R.string.folkzygisk_failure_runtime_unsafe
-    "monitor_start_failed" -> R.string.folkzygisk_failure_monitor_start_failed
-    "monitor_exited" -> R.string.folkzygisk_failure_monitor_exited
-    "readiness_timeout" -> R.string.folkzygisk_failure_readiness_timeout
-    "injection_unconfirmed" -> R.string.folkzygisk_failure_injection_unconfirmed
-    "runtime_invalid" -> R.string.folkzygisk_failure_runtime_invalid
-    else -> R.string.folkzygisk_failure_unknown
+    "runtime_unsafe" -> R.string.drroot_zygisk_failure_runtime_unsafe
+    "monitor_start_failed" -> R.string.drroot_zygisk_failure_monitor_start_failed
+    "monitor_exited" -> R.string.drroot_zygisk_failure_monitor_exited
+    "readiness_timeout" -> R.string.drroot_zygisk_failure_readiness_timeout
+    "injection_unconfirmed" -> R.string.drroot_zygisk_failure_injection_unconfirmed
+    "runtime_invalid" -> R.string.drroot_zygisk_failure_runtime_invalid
+    else -> R.string.drroot_zygisk_failure_unknown
 }
 
-fun mapStatus(status: FolkZygiskStatus, runtime: RuntimeStatus?): PanelState = with(status) {
+fun mapStatus(status: DrRootZygiskStatus, runtime: RuntimeStatus?): PanelState = with(status) {
     val phase = when {
         injectionState == "partial" && runtime != null -> Phase.Partial
         injectionState == "injected" && runtime != null -> Phase.Injected
@@ -83,8 +83,8 @@ fun mapStatus(status: FolkZygiskStatus, runtime: RuntimeStatus?): PanelState = w
         AbiRow(bits, when {
             abi == null -> R.string.selinux_status_unknown
             !abi.supported -> R.string.home_unsupported
-            abi.injected -> R.string.folkzygisk_injected
-            else -> R.string.folkzygisk_unverified
+            abi.injected -> R.string.drroot_zygisk_injected
+            else -> R.string.drroot_zygisk_unverified
         }, abi?.reason?.takeIf { abi.supported && !abi.injected && it.isNotBlank() },
             abi?.daemonPid?.takeIf { abi.supported && abi.daemonRunning && it > 0 },
             abi?.zygotePid?.takeIf { abi.supported && it > 0 })

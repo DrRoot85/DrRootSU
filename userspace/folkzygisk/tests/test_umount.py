@@ -18,7 +18,7 @@ class UmountTest(unittest.TestCase):
                                 hook.index("  bool kernel_owns_umount ="))]
         deny = hook[hook.index("  bool in_denylist = !kernel_owns_umount"):
                     hook.index("\n}\n\nstatic void rz_app_specialize_post")]
-        with tempfile.TemporaryDirectory(prefix="folkzygisk-umount-", dir="/tmp/opencode") as temporary:
+        with tempfile.TemporaryDirectory(prefix="drroot_zygisk-umount-", dir="/tmp/opencode") as temporary:
             directory = Path(temporary)
             harness = directory / "umount.c"
             harness.write_text('''

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-SPEC = importlib.util.spec_from_file_location("folkzygisk_package", ROOT / "package.py")
+SPEC = importlib.util.spec_from_file_location("drroot_zygisk_package", ROOT / "package.py")
 PACKAGE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(PACKAGE)
 
@@ -35,7 +35,7 @@ class PackageTest(unittest.TestCase):
             wrong.write_bytes(b"not an ELF")
             with self.assertRaises(ValueError):
                 PACKAGE.package(stage, assets, "aarch64")
-            self.assertFalse((assets / "folkzygisk").exists())
+            self.assertFalse((assets / "drroot_zygisk").exists())
             wrong.write_bytes(good)
             result = PACKAGE.package(stage, assets, "aarch64")
             self.assertEqual(len(list(result.rglob("*"))) - len([p for p in result.rglob("*") if p.is_dir()]), 12)

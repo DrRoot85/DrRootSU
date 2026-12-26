@@ -15,7 +15,7 @@
 #include "root_impl/common.h"
 #include "root_impl/kernelsu.h"
 #include "utils.h"
-#include "folkzygisk_paths.h"
+#include "drroot_zygisk_paths.h"
 
 struct Module {
   char *name;
@@ -77,7 +77,7 @@ static void load_modules(struct Context *restrict context) {
   struct dirent *entry;
   while ((entry = readdir(dir)) != NULL) {
     if (entry->d_type != DT_DIR) continue; /* INFO: Only directories */
-    if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0 || strcmp(entry->d_name, "rezygisk") == 0) continue;
+    if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0 || strcmp(entry->d_name, "drroot_zygisk") == 0) continue;
 
     char *name = entry->d_name;
     char so_path[PATH_MAX];

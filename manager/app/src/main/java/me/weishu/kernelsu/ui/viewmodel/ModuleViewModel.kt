@@ -296,7 +296,7 @@ class ModuleViewModel(
     }
 
     private suspend fun loadModuleList(resort: Boolean): Boolean {
-        val zygiskAvailable = settingsRepo.getFolkZygiskStatus().getOrNull()?.providesImplementation()
+        val zygiskAvailable = settingsRepo.getDrRootZygiskStatus().getOrNull()?.providesImplementation()
         val parsedModules = withContext(Dispatchers.IO) { repo.getModules() }.getOrElse {
             Log.e(TAG, "fetchModuleList: ", it)
             return false

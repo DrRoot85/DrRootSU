@@ -66,7 +66,7 @@ Android 17 的 6.18 在一个大版本内改过内核结构，所以按 KMI gene
 
 :::: table 当前 CI 资产范围
 
-| ABI | 驱动/NoMount | `ksud` | FolkZygisk | Sui |
+| ABI | 驱动/NoMount | `ksud` | DrRootZygisk | Sui |
 | --- | --- | --- | --- | --- |
 | `arm64-v8a` | 提供当前 KMI 矩阵 | 提供 | 提供 64 位与 32 位注入资产 | 提供 |
 | `x86_64` | 提供当前 KMI 矩阵 | 提供 | 提供 64 位与 32 位注入资产 | 提供 |
@@ -74,7 +74,7 @@ Android 17 的 6.18 在一个大版本内改过内核结构，所以按 KMI gene
 
 ::::
 
-不要把 `ksud` 能否运行与完整能力支持混为一谈。`riscv64` 当前可以构建 `ksud` 与 `ksuinit`，但仓库的发布构建没有对应 KMI 的 KernelSU/NoMount 模块，也没有 Sui 与 FolkZygisk 载荷；管理器应显示载荷缺失，而不是假装可用。
+不要把 `ksud` 能否运行与完整能力支持混为一谈。`riscv64` 当前可以构建 `ksud` 与 `ksuinit`，但仓库的发布构建没有对应 KMI 的 KernelSU/NoMount 模块，也没有 Sui 与 DrRootZygisk 载荷；管理器应显示载荷缺失，而不是假装可用。
 
 架构错误通常更直接：
 

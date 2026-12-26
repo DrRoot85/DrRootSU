@@ -1,6 +1,6 @@
 package me.weishu.kernelsu.ui.viewmodel
 
-import me.weishu.kernelsu.ui.screen.builtinzygisk.FolkZygiskStore
+import me.weishu.kernelsu.ui.screen.builtinzygisk.DrRootZygiskStore
 import me.weishu.kernelsu.ui.screen.builtinzygisk.PanelAction
 import android.content.Context
 import android.content.SharedPreferences
@@ -56,9 +56,9 @@ class SettingsViewModel(
         prefs.registerOnSharedPreferenceChangeListener(settingsListener)
         _uiState.update(::readObservedSettings)
         viewModelScope.launch {
-            FolkZygiskStore.state.collect { snapshot ->
+            DrRootZygiskStore.state.collect { snapshot ->
                 _uiState.update { it.copy(folkZygiskStatus = snapshot.status, folkZygiskReadError = snapshot.readError,
-                    isFolkZygiskLoading = snapshot.checked == null, isFolkZygiskWriting = snapshot.busy) }
+                    isDrRootZygiskLoading = snapshot.checked == null, isDrRootZygiskWriting = snapshot.busy) }
             }
         }
     }
@@ -100,7 +100,7 @@ class SettingsViewModel(
     }
 
     fun refresh() {
-        if (_uiState.value.isFolkZygiskWriting || _uiState.value.isKernelUmountWriting) return
+        if (_uiState.value.isDrRootZygiskWriting || _uiState.value.isKernelUmountWriting) return
         val generation = ++refreshGeneration
         _uiState.update { it.copy(isFolkMountLoading = true) }
         refreshJob?.cancel()
@@ -123,7 +123,7 @@ class SettingsViewModel(
 
             val folkMountJob = async { repo.getFolkMountStatus() }
             val nomountJob = async { repo.getNomountStatus() }
-            launch { FolkZygiskStore.refresh() }
+            launch { DrRootZygiskStore.refresh() }
             val suiJob = async { repo.getSuiStatus() }
             val susfsJob = async {
                 try {
@@ -263,10 +263,10 @@ class SettingsViewModel(
         }
     }
 
-    fun setFolkZygiskEnabled(enabled: Boolean) {
+    fun setDrRootZygiskEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            FolkZygiskStore.refresh(if (enabled) PanelAction.Enable else PanelAction.Disable)
-            FolkZygiskStore.state.value.message?.let { Toast.makeText(ksuApp, it, Toast.LENGTH_LONG).show() }
+            DrRootZygiskStore.refresh(if (enabled) PanelAction.Enable else PanelAction.Disable)
+            DrRootZygiskStore.state.value.message?.let { Toast.makeText(ksuApp, it, Toast.LENGTH_LONG).show() }
         }
     }
 

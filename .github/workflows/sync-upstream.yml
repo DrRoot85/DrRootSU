@@ -1,0 +1,40 @@
+name: Sync Upstream & Apply DrRootSU Patch
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Merge upstream FinaSU
+        run: |
+          git config user.name "DrRootSU-Bot"
+          git config user.email "bot@drroot.local"
+          git remote add upstream https://github.com/LyraVoid/FinaSU.git || true
+          git fetch upstream
+          git merge --no-edit upstream/main || true
+
+      - name: Run apply-drrootsu.sh
+        run: |
+          chmod +x apply-drrootsu.sh
+          ./apply-drrootsu.sh
+
+      - name: Commit patched changes
+        run: |
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: sync upstream and reapply DrRootSU patches"
+            git push
+          fi

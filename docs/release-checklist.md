@@ -86,15 +86,15 @@ curl -s https://api.github.com/repos/LyraVoid/FinaSU/releases/latest |
 | --- | --- | --- | --- |
 | `kernelsu.ko` (8 KMIs) | yes | yes | no |
 | `nomount.ko` (8 KMIs) | yes | yes | no |
-| FolkZygisk, 32 and 64 bit | yes | yes | no |
+| DrRootZygisk, 32 and 64 bit | yes | yes | no |
 | Sui (`sui/payload.json` and its files) | yes | yes | no |
 | `ksuinit`, `waitsys`, `bootctl`, `busybox`, `mkbootfs` | yes | yes | yes |
 
-- The modules, the FolkZygisk tree and the Sui tree live under `userspace/ksud/bin/<abi>/`, are
-  gitignored, and are staged by CI before `ksud` is compiled: modules in `ddk-lkm.yml`, FolkZygisk in
+- The modules, the DrRootZygisk tree and the Sui tree live under `userspace/ksud/bin/<abi>/`, are
+  gitignored, and are staged by CI before `ksud` is compiled: modules in `ddk-lkm.yml`, DrRootZygisk in
   `ksud.yml`, Sui in `sui.yml` plus `userspace/sui/package.py`. Whatever is not staged is silently
   absent from the APK.
-- riscv64 has no LKM, NoMount, FolkZygisk or Sui payload upstream. The manager reports the missing
+- riscv64 has no LKM, NoMount, DrRootZygisk or Sui payload upstream. The manager reports the missing
   module or driver instead of failing, and NoMount falls back to the built-in Folk Mount engine.
 - Release assets are the APK and `FinaSU_<tag>_kernel-bundle.zip`. The zip contains `arm64/` and
   `x86_64/` directories with all eight KMI `kernelsu.ko` files for each architecture, plus `ksud/`
@@ -113,7 +113,7 @@ curl -s https://api.github.com/repos/LyraVoid/FinaSU/releases/latest |
 ```bash
 unzip -p FinaSU_vX.Y.Z_<code>-release.apk lib/arm64-v8a/libksud.so > /tmp/libksud.so
 for p in 'android1[2-7]-[0-9]+\.[0-9]+_kernelsu\.ko' 'android1[2-7]-[0-9]+\.[0-9]+_nomount\.ko' \
-         'folkzygisk/AGPL-3\.0\.txt' 'sui/payload\.json'; do
+         'drroot_zygisk/AGPL-3\.0\.txt' 'sui/payload\.json'; do
   printf '%-46s %s\n' "$p" "$(grep -a -o -E -- "$p" /tmp/libksud.so | wc -l)"
 done
 ```

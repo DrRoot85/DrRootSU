@@ -211,7 +211,7 @@ pub fn on_post_fs_data() -> Result<()> {
     crate::path_hide::boot_apply(false);
 
     if let Err(e) = crate::zygisk::post_fs_data(safe_mode) {
-        warn!("FolkZygisk startup skipped/failed: {e:#}");
+        warn!("DrRootZygisk startup skipped/failed: {e:#}");
     }
 
     if let Err(e) = crate::sui::post_fs_data(safe_mode) {
@@ -286,7 +286,7 @@ pub fn on_services() {
 
     info!("on_services triggered!");
     if let Err(e) = crate::zygisk::services() {
-        warn!("FolkZygisk health check failed: {e:#}");
+        warn!("DrRootZygisk health check failed: {e:#}");
     }
     run_stage("service", ScriptWait::NoWait);
     if let Err(e) = crate::sui::services() {
@@ -315,7 +315,7 @@ pub fn on_boot_completed() {
         warn!("finish dynamic manager migration failed: {e:#}");
     }
     if let Err(e) = crate::zygisk::boot_completed() {
-        warn!("FolkZygisk boot receipt failed: {e:#}");
+        warn!("DrRootZygisk boot receipt failed: {e:#}");
     }
 
     run_stage("boot-completed", ScriptWait::NoWait);

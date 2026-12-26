@@ -135,7 +135,7 @@ copyright:
 - [通用](/setting/general/)：更新、GitHub 下载加速、语言、App Profile 模板。
 - [外观](/setting/appearance/)：界面风格、主题、壁纸、字体、首页布局。
 - [行为](/setting/behavior/)：导航、悬浮栏、SU 兼容、模块展示。
-- [功能](/setting/function/)：挂载策略、FolkZygisk、Sui、NoMount 等。
+- [功能](/setting/function/)：挂载策略、DrRootZygisk、Sui、NoMount 等。
 - [安全](/setting/security/)：SELinux、ADB Root 与 Shell 限制。
 - [验证](/setting/authentication/)：管理器应用锁与敏感操作保护。
 - [多媒体](/setting/multimedia/)：振动、背景音乐与音效。

@@ -46,7 +46,7 @@ enum ptracer_tracing_state {
 
 enum ptracer_tracing_state tracing_state = TRACING;
 
-struct rezygiskd_status {
+struct drroot_zygiskd_status {
   bool supported;
   bool zygote_injected;
   bool daemon_running;
@@ -58,7 +58,7 @@ struct rezygiskd_status {
   char *daemon_error_info;
 };
 
-struct rezygiskd_status status64 = {
+struct drroot_zygiskd_status status64 = {
   .supported = false,
   .zygote_injected = false,
   .daemon_running = false,
@@ -66,7 +66,7 @@ struct rezygiskd_status status64 = {
   .daemon_info = NULL,
   .daemon_error_info = NULL
 };
-struct rezygiskd_status status32 = {
+struct drroot_zygiskd_status status32 = {
   .supported = false,
   .zygote_injected = false,
   .daemon_running = false,
@@ -142,7 +142,7 @@ void monitor_events_loop() {
 
 int monitor_sock_fd;
 
-bool rezygiskd_listener_init() {
+bool drroot_zygiskd_listener_init() {
   monitor_sock_fd = socket(PF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
   if (monitor_sock_fd == -1) {
     PLOGE("socket create");
@@ -155,7 +155,7 @@ bool rezygiskd_listener_init() {
     .sun_path = { 0 }
   };
 
-  size_t sun_path_len = sprintf(addr.sun_path, "%s/%s", rezygiskd_get_path(), SOCKET_NAME);
+  size_t sun_path_len = sprintf(addr.sun_path, "%s/%s", drroot_zygiskd_get_path(), SOCKET_NAME);
 
   // A previous run or a previous boot can leave a stale socket behind; unlink it so bind does
   // not fail with EADDRINUSE. Holding the monitor lock guarantees there is no live owner.
@@ -185,7 +185,7 @@ struct rzd_info_payload {
   char data[0];
 } __attribute__((packed));
 
-void rezygiskd_listener_callback() {
+void drroot_zygiskd_listener_callback() {
   while (1) {
     ssize_t dlen = recv(monitor_sock_fd, NULL, 0, MSG_PEEK | MSG_TRUNC);
     if (dlen == -1) {
@@ -285,7 +285,7 @@ void rezygiskd_listener_callback() {
       case ZYGOTE32_INJECTED: {
         LOGI("Received Zygote%s injected command", msg->cmd == ZYGOTE64_INJECTED ? "64" : "32");
 
-        struct rezygiskd_status *status = msg->cmd == ZYGOTE64_INJECTED ? &status64 : &status32;
+        struct drroot_zygiskd_status *status = msg->cmd == ZYGOTE64_INJECTED ? &status64 : &status32;
         int32_t injected_pid;
         if (msg->len != sizeof(injected_pid) || nread != sizeof(*msg) + sizeof(injected_pid)) break;
         memcpy(&injected_pid, msg->data, sizeof(injected_pid));
@@ -301,7 +301,7 @@ void rezygiskd_listener_callback() {
       }
       case DAEMON64_SET_INFO:
       case DAEMON32_SET_INFO: {
-        const char *daemon_name = (msg->cmd == DAEMON64_SET_INFO ? "ReZygiskd64" : "ReZygiskd32");
+        const char *daemon_name = (msg->cmd == DAEMON64_SET_INFO ? "DrRootZygiskd64" : "DrRootZygiskd32");
 
         LOGD("Received %s info", daemon_name);
 
@@ -395,7 +395,7 @@ void rezygiskd_listener_callback() {
       }
       case DAEMON64_SET_ERROR_INFO:
       case DAEMON32_SET_ERROR_INFO: {
-        const char *daemon_name = (msg->cmd == DAEMON64_SET_ERROR_INFO ? "ReZygiskd64" : "ReZygiskd32");
+        const char *daemon_name = (msg->cmd == DAEMON64_SET_ERROR_INFO ? "DrRootZygiskd64" : "DrRootZygiskd32");
 
         LOGD("Received %s error info", daemon_name);
 
@@ -405,7 +405,7 @@ void rezygiskd_listener_callback() {
           break;
         }
 
-        struct rezygiskd_status *status = msg->cmd == DAEMON64_SET_ERROR_INFO ? &status64 : &status32;
+        struct drroot_zygiskd_status *status = msg->cmd == DAEMON64_SET_ERROR_INFO ? &status64 : &status32;
         if (status->daemon_error_info) {
           LOGD("freeing old %s error info", daemon_name);
 
@@ -431,7 +431,7 @@ void rezygiskd_listener_callback() {
   }
 }
 
-void rezygiskd_listener_stop() {
+void drroot_zygiskd_listener_stop() {
   if (monitor_sock_fd >= 0) close(monitor_sock_fd);
   monitor_sock_fd = -1;
 }
@@ -462,16 +462,16 @@ CREATE_ZYGOTE_START_COUNTER(64)
 CREATE_ZYGOTE_START_COUNTER(32)
 
 static bool ensure_daemon_created(bool is_64bit) {
-  struct rezygiskd_status *status = is_64bit ? &status64 : &status32;
+  struct drroot_zygiskd_status *status = is_64bit ? &status64 : &status32;
   if (status->daemon_pid != -1) {
-    LOGI("ReZygiskd%s already running", is_64bit ? "64" : "32");
+    LOGI("DrRootZygiskd%s already running", is_64bit ? "64" : "32");
 
     return status->daemon_running;
   }
 
   pid_t pid = fork();
   if (pid < 0) {
-    PLOGE("create ReZygiskd%s", is_64bit ? "64" : "32");
+    PLOGE("create DrRootZygiskd%s", is_64bit ? "64" : "32");
 
     return false;
   }
@@ -482,7 +482,7 @@ static bool ensure_daemon_created(bool is_64bit) {
 
     execl(daemon_name, daemon_name, NULL);
 
-    PLOGE("exec ReZygiskd%s failed", is_64bit ? "64" : "32");
+    PLOGE("exec DrRootZygiskd%s failed", is_64bit ? "64" : "32");
 
     exit(1);
   }
@@ -541,10 +541,10 @@ static bool ensure_daemon_created(bool is_64bit) {
     }                                                                 \
                                                                       \
     if (!ensure_daemon_created(is_64)) {                              \
-      LOGW("ReZygiskd " #abi "-bit not running, stop injecting");     \
+      LOGW("DrRootZygiskd " #abi "-bit not running, stop injecting");     \
                                                                       \
       tracing_state = STOPPING;                                       \
-      monitor_stop_reason = "ReZygiskd not running";                  \
+      monitor_stop_reason = "DrRootZygiskd not running";                  \
       ptrace(PTRACE_INTERRUPT, 1, 0, 0);                              \
                                                                       \
       break;                                                          \
@@ -571,10 +571,10 @@ static bool ensure_daemon_created(bool is_64bit) {
     }                                                              \
                                                                    \
     if (!ensure_daemon_created(false)) {                           \
-      LOGW("ReZygiskd 32-bit not running, stop injecting");        \
+      LOGW("DrRootZygiskd 32-bit not running, stop injecting");        \
                                                                    \
       tracing_state = STOPPING;                                    \
-      monitor_stop_reason = "ReZygiskd not running";               \
+      monitor_stop_reason = "DrRootZygiskd not running";               \
       ptrace(PTRACE_INTERRUPT, 1, 0, 0);                           \
                                                                    \
       break;                                                       \
@@ -590,7 +590,7 @@ size_t sigchld_process_count = 0;
 
 static bool claim_init_tracer() {
   if (ptrace(PTRACE_SEIZE, 1, 0, PTRACE_O_TRACEFORK) == -1) {
-    /* INFO: In cases where, for example, 2 ReZygisks were executed, the second
+    /* INFO: In cases where, for example, 2 DrRootZygisks were executed, the second
                process won't be able to seize init due to limitations of ptrace.
                In this case, we should just exit the second process to avoid
                conflicts. */
@@ -896,7 +896,7 @@ static void json_string(FILE *file, const char *text) {
   fputc('"', file);
 }
 
-static void write_abi_status(FILE *file, const struct rezygiskd_status *status) {
+static void write_abi_status(FILE *file, const struct drroot_zygiskd_status *status) {
   fprintf(file, "{\"supported\":%s,\"daemon_running\":%s,\"daemon_pid\":%d,"
                 "\"daemon_start_ticks\":%llu,\"zygote_pid\":%d,"
                 "\"zygote_start_ticks\":%llu,\"injected\":%s,\"reason\":",
@@ -952,7 +952,7 @@ static bool prepare_environment() {
 }
 
 void init_monitor() {
-  LOGI("FolkZygisk (derived from ReZygisk) %s", ZKSU_VERSION);
+  LOGI("DrRootZygisk (derived from DrRootZygisk) %s", ZKSU_VERSION);
 
   if (!prepare_environment()) exit(1);
 
@@ -964,7 +964,7 @@ void init_monitor() {
 
   if (!monitor_events_init()) exit(1);
 
-  if (!rezygiskd_listener_init()) {
+  if (!drroot_zygiskd_listener_init()) {
     LOGE("failed to create socket");
 
     close(monitor_epoll_fd);
@@ -972,12 +972,12 @@ void init_monitor() {
     exit(1);
   }
 
-  if (!monitor_events_register_event(rezygiskd_listener_callback, monitor_sock_fd, EPOLLIN | EPOLLET)) exit(1);
+  if (!monitor_events_register_event(drroot_zygiskd_listener_callback, monitor_sock_fd, EPOLLIN | EPOLLET)) exit(1);
 
   if (sigchld_listener_init() == false) {
     LOGE("failed to create signalfd");
 
-    rezygiskd_listener_stop();
+    drroot_zygiskd_listener_stop();
     close(monitor_epoll_fd);
 
     exit(1);
@@ -995,7 +995,7 @@ void init_monitor() {
 
   /* INFO: Once it stops the loop, we cannot access the epool data, so we
              either manually call the stops or save to a structure. */
-  rezygiskd_listener_stop();
+  drroot_zygiskd_listener_stop();
   sigchld_listener_stop();
 
   if (status64.daemon_info) free(status64.daemon_info);
@@ -1019,10 +1019,10 @@ void init_monitor() {
     free((void *)environment_information32.modules);
   }
 
-  LOGI("Terminating ReZygisk monitor");
+  LOGI("Terminating DrRootZygisk monitor");
 }
 
-int send_control_command(enum rezygiskd_command cmd) {
+int send_control_command(enum drroot_zygiskd_command cmd) {
   int sockfd = socket(PF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, 0);
   if (sockfd == -1) return -1;
 
@@ -1031,7 +1031,7 @@ int send_control_command(enum rezygiskd_command cmd) {
     .sun_path = { 0 }
   };
 
-  size_t sun_path_len = snprintf(addr.sun_path, sizeof(addr.sun_path), "%s/%s", rezygiskd_get_path(), SOCKET_NAME);
+  size_t sun_path_len = snprintf(addr.sun_path, sizeof(addr.sun_path), "%s/%s", drroot_zygiskd_get_path(), SOCKET_NAME);
 
   socklen_t socklen = sizeof(sa_family_t) + sun_path_len;
 

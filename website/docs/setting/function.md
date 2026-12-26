@@ -1,6 +1,6 @@
 ---
 title: 功能
-description: 挂载策略、FolkZygisk、Sui、NoMount、内核信息伪装与网络隔离
+description: 挂载策略、DrRootZygisk、Sui、NoMount、内核信息伪装与网络隔离
 createTime: 2026/10/24 00:00:00
 permalink: /setting/function/
 copyright:
@@ -31,7 +31,7 @@ flowchart TD
     C --> D["Built-in Magic Mount"]
     C --> E["Metamodule"]
     C --> F["NoMount VFS"]
-    A --> G["FolkZygisk"]
+    A --> G["DrRootZygisk"]
     G --> H["Zygisk 模块"]
     G --> I["Sui<br/>Shizuku API 后端"]
     A --> J["内核信息伪装 / 网络隔离"]
@@ -125,9 +125,9 @@ flowchart TD
 
 动态管理器流程见 [动态管理器](/manager/dynamic-manager/)。
 
-## FolkZygisk
+## DrRootZygisk
 
-FolkZygisk 是 FinaSU 驱动的 Zygisk 后端，用于向 Android 应用进程注入 Zygisk 模块。
+DrRootZygisk 是 FinaSU 驱动的 Zygisk 后端，用于向 Android 应用进程注入 Zygisk 模块。
 
 状态行可能显示：
 
@@ -141,17 +141,17 @@ FolkZygisk 是 FinaSU 驱动的 Zygisk 后端，用于向 Android 应用进程�
 
 ::: warning 开启状态不等于本次启动已经生效
 
-开关表达的是下次启动选择。若同时安装外部 Zygisk 提供者，内置 FolkZygisk 会让位；实际注入状态以状态行和重启后的结果为准。
+开关表达的是下次启动选择。若同时安装外部 Zygisk 提供者，内置 DrRootZygisk 会让位；实际注入状态以状态行和重启后的结果为准。
 
 :::
 
-详见 [FolkZygisk](/builtin/folkzygisk/)。
+详见 [DrRootZygisk](/builtin/drroot_zygisk/)。
 
 ## Sui
 
 <Badge text="依赖 Zygisk 后端" type="warning" />
 
-Sui 是 FinaSU 内置的 Shizuku API 后端。Sui 本身不是 Zygisk 提供者，==它必须依赖可用的 Zygisk 后端才能运行==。可以使用内置 FolkZygisk，也可以使用外部兼容的 Zygisk 提供者；两者都能作为 Sui 的后端。
+Sui 是 FinaSU 内置的 Shizuku API 后端。Sui 本身不是 Zygisk 提供者，==它必须依赖可用的 Zygisk 后端才能运行==。可以使用内置 DrRootZygisk，也可以使用外部兼容的 Zygisk 提供者；两者都能作为 Sui 的后端。
 
 外部提供者与内置提供者的实际差异是：==Sui 可以运行，但 FinaSU 无法验证该外部提供者的注入结果==。因此状态可能显示为“外部提供者已启用，但注入未验证”，这不等于 Sui 一定不可用。
 
@@ -340,16 +340,16 @@ UTS View 让选定应用或所有仍使用初始 UTS namespace 的进程看到�
 
 ::: chat title="功能设置问答"
 {用户}
-FolkZygisk 显示已开启，为什么 Sui 还不能用？
+DrRootZygisk 显示已开启，为什么 Sui 还不能用？
 
 {.}
-检查本次启动的 Zygisk 注入状态。开启是下次启动选择；若 FolkZygisk 让位给外部提供者，或注入尚未完成，Sui 仍可能不可用。
+检查本次启动的 Zygisk 注入状态。开启是下次启动选择；若 DrRootZygisk 让位给外部提供者，或注入尚未完成，Sui 仍可能不可用。
 
 {用户}
 外部 Zygisk 提供者能用 Sui 吗？
 
 {.}
-可以。Sui 依赖可用的 Zygisk 后端，内置 FolkZygisk 和外部兼容提供者都可以。区别只是 FinaSU 无法验证外部提供者的注入结果。
+可以。Sui 依赖可用的 Zygisk 后端，内置 DrRootZygisk 和外部兼容提供者都可以。区别只是 FinaSU 无法验证外部提供者的注入结果。
 
 {用户}
 切换到 NoMount 后为什么应用都能看到模块？
@@ -374,7 +374,7 @@ NoMount 初始没有例外应用。需要隐藏时，在“NoMount → 例外应
 
 - [Root 与挂载策略](/setting/root-policy/)
 - [自定义卸载挂载点](/setting/umount-paths/)
-- [FolkZygisk](/builtin/folkzygisk/)
+- [DrRootZygisk](/builtin/drroot_zygisk/)
 - [Folk Mount](/builtin/folk-mount/)
 - [NoMount](/builtin/nomount/)
 - [Sui 使用指南](/builtin/sui/)

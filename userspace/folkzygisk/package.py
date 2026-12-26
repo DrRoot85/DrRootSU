@@ -25,7 +25,7 @@ def validate_elf(path, elf_class, machine):
 def package(stage, assets, target):
     pairs = PAIRS[target]
     assets.mkdir(parents=True, exist_ok=True)
-    destination = assets / "folkzygisk"
+    destination = assets / "drroot_zygisk"
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(f"Refusing to overwrite existing package: {destination}")
     # Validate both ABIs and all notices before making anything visible to Cargo.
@@ -45,8 +45,8 @@ def package(stage, assets, target):
         if source.read_bytes() != (stage / pairs[1][0] / relative).read_bytes():
             raise ValueError(f"Mismatched ABI notice: {relative}")
         files.append((source, relative, 0o644))
-    with tempfile.TemporaryDirectory(prefix=".folkzygisk-", dir=assets) as temporary:
-        root = Path(temporary) / "folkzygisk"
+    with tempfile.TemporaryDirectory(prefix=".drroot_zygisk-", dir=assets) as temporary:
+        root = Path(temporary) / "drroot_zygisk"
         for source, relative, mode in files:
             output = root / relative
             output.parent.mkdir(parents=True, exist_ok=True)

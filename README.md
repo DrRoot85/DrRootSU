@@ -20,7 +20,7 @@ FinaSU provides:
 - Kernel-based `su` with whitelist-based root access management
 - A Magisk-like module system based on overlayfs and metamodules
 - App Profile, to confine root power to a per-app policy
-- The built-in FolkZygisk engine, with manager controls
+- The built-in DrRootZygisk engine, with manager controls
 - The built-in Sui extension, which serves the Shizuku API to supported apps
 - SUSFS support, gated by kernel capability
 - Compile-time syscall hook selection: Tracepoint by default, or SUSFS Inline for ARM64 Built-In kernels
@@ -49,9 +49,9 @@ FinaSU provides:
 
 Standard KernelSU modules are managed from the manager. A single active metamodule can provide the mount backend, and FinaSU warns when an enabled metamodule may not be compatible with the built-in engine.
 
-### FolkZygisk
+### DrRootZygisk
 
-FolkZygisk is a built-in Zygisk engine. The manager exposes its installation and activation controls, and `ksud` steps the built-in engine aside whenever an external Zygisk provider is active, so provider modules install normally.
+DrRootZygisk is a built-in Zygisk engine. The manager exposes its installation and activation controls, and `ksud` steps the built-in engine aside whenever an external Zygisk provider is active, so provider modules install normally.
 
 ### Sui
 
@@ -107,7 +107,7 @@ See [AGENTS.md](./AGENTS.md) for the per-component build and check commands.
 ## Credits
 
 - [KernelSU](https://github.com/tiann/KernelSU) - upstream project
-- [ReZygisk](https://github.com/PerformanC/ReZygisk) - FolkZygisk is adapted from it
+- [DrRootZygisk](https://github.com/Dr-TSNG/ZygiskNext) - DrRootZygisk is adapted from it
 - [YukiSU](https://github.com/Anatdx/YukiSU) - dynamic manager reference
 - [BakaSU](https://github.com/Baka-SU/BakaSU) - AnyKernel3 flashing and smaller-feature reference
 - [Magisk](https://github.com/topjohnwu/Magisk) - `magiskpolicy` and module concepts

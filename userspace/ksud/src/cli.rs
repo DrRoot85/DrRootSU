@@ -23,7 +23,7 @@ struct Args {
 
 #[derive(clap::Subcommand, Debug)]
 enum Commands {
-    /// Manage the built-in FolkZygisk provider
+    /// Manage the built-in DrRootZygisk provider
     Zygisk {
         #[command(subcommand)]
         command: crate::zygisk::Command,

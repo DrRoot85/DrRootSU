@@ -45,7 +45,7 @@ class PackageTests(unittest.TestCase):
             (root / "stage/armeabi-v7a/bin/zygiskd32").write_bytes(b"invalid")
             with self.assertRaises(ValueError):
                 package(root / "stage", root / "assets", "aarch64")
-            self.assertFalse((root / "assets/folkzygisk").exists())
+            self.assertFalse((root / "assets/drroot_zygisk").exists())
 
 
 if __name__ == "__main__":

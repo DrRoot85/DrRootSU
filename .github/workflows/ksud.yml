@@ -95,7 +95,7 @@ jobs:
       with:
         ndk-version: r29
 
-    - name: Build and package FolkZygisk
+    - name: Build and package DrRootZygisk
       if: ${{ inputs.target != 'riscv64-linux-android' }}
       env:
         NDK_PATH: ${{ steps.setup-ndk.outputs.ndk-path }}
@@ -105,19 +105,19 @@ jobs:
           x86_64-linux-android) archs="x86_64 x86"; assets=x86_64 ;;
           *) exit 1 ;;
         esac
-        make -C userspace/folkzygisk BUILD_TYPE=release ARCHS="$archs" NDK_PATH="$NDK_PATH"
-        python3 userspace/folkzygisk/package.py --stage userspace/folkzygisk/build/stage/release --assets "userspace/ksud/bin/$assets" --target "$assets"
+        make -C userspace/drroot_zygisk BUILD_TYPE=release ARCHS="$archs" NDK_PATH="$NDK_PATH"
+        python3 userspace/drroot_zygisk/package.py --stage userspace/drroot_zygisk/build/stage/release --assets "userspace/ksud/bin/$assets" --target "$assets"
 
-    - name: Archive matching FolkZygisk source
+    - name: Archive matching DrRootZygisk source
       if: ${{ inputs.target != 'riscv64-linux-android' }}
-      run: git archive --format=tar.gz --output=folkzygisk-source-${{ inputs.target }}.tar.gz HEAD
+      run: git archive --format=tar.gz --output=drroot_zygisk-source-${{ inputs.target }}.tar.gz HEAD
 
-    - name: Upload FolkZygisk source
+    - name: Upload DrRootZygisk source
       if: ${{ inputs.target != 'riscv64-linux-android' }}
       uses: actions/upload-artifact@v7
       with:
-        name: folkzygisk-source-${{ inputs.target }}
-        path: folkzygisk-source-${{ inputs.target }}.tar.gz
+        name: drroot_zygisk-source-${{ inputs.target }}
+        path: drroot_zygisk-source-${{ inputs.target }}.tar.gz
 
     - name: Build ksud
       env:

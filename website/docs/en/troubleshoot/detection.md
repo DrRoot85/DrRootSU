@@ -116,7 +116,7 @@ A wrong SELinux setting can also break app features directly. If an app cannot a
 
 **System properties**: after FinaSU Hide is enabled, only bootloader-state properties are overridden; other property surfaces remain outside its scope.
 
-**FolkZygisk and Sui** are feature providers, not hiding switches. They may themselves create new observable surfaces; do not assume the system is stealthier because Zygisk or Sui is enabled.
+**DrRootZygisk and Sui** are feature providers, not hiding switches. They may themselves create new observable surfaces; do not assume the system is stealthier because Zygisk or Sui is enabled.
 
 ## Ask Four Questions First
 

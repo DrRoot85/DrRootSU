@@ -17,10 +17,10 @@ import me.weishu.kernelsu.ui.component.settings.SettingsSwitch
 import me.weishu.kernelsu.ui.screen.builtinzygisk.PanelAction
 import me.weishu.kernelsu.ui.screen.builtinzygisk.mapStatus
 
-internal fun showFolkZygiskRecovery(state: SettingsUiState) = state.folkZygiskStatus?.startupBlocked == true
+internal fun showDrRootZygiskRecovery(state: SettingsUiState) = state.folkZygiskStatus?.startupBlocked == true
 
 @Composable
-internal fun FolkZygiskStatusItem(state: SettingsUiState, actions: SettingsScreenActions) {
+internal fun DrRootZygiskStatusItem(state: SettingsUiState, actions: SettingsScreenActions) {
     val panel = state.folkZygiskStatus?.takeUnless { state.folkZygiskReadError }?.let { mapStatus(it, it.runtime) }
     val status = state.folkZygiskStatus
     val scope = rememberCoroutineScope()
@@ -28,18 +28,18 @@ internal fun FolkZygiskStatusItem(state: SettingsUiState, actions: SettingsScree
     val selectedAction = if (status?.enabled == true) PanelAction.Disable else PanelAction.Enable
     val consequence = stringResource(selectedAction.consequence)
     val title = stringResource(selectedAction.title)
-    val summary = stringResource(panel?.phase?.title ?: if (state.isFolkZygiskLoading) R.string.folkzygisk_loading else R.string.folkzygisk_read_error) +
-        status?.let { "\n" + stringResource(if (it.enabled) R.string.folkzygisk_next_enabled else R.string.folkzygisk_next_disabled) }.orEmpty()
+    val summary = stringResource(panel?.phase?.title ?: if (state.isDrRootZygiskLoading) R.string.drroot_zygisk_loading else R.string.drroot_zygisk_read_error) +
+        status?.let { "\n" + stringResource(if (it.enabled) R.string.drroot_zygisk_next_enabled else R.string.drroot_zygisk_next_disabled) }.orEmpty()
     SettingsSwitch(icon = Icons.Filled.Code, title = stringResource(R.string.settings_folk_zygisk),
         summary = summary,
-        checked = status?.enabled == true, enabled = !state.isFolkZygiskWriting && panel?.canToggle == true,
+        checked = status?.enabled == true, enabled = !state.isDrRootZygiskWriting && panel?.canToggle == true,
         onCheckedChange = { checked -> scope.launch {
-            if (confirm.awaitConfirm(title = title, content = consequence) is ConfirmResult.Confirmed) actions.onSetFolkZygiskEnabled(checked)
+            if (confirm.awaitConfirm(title = title, content = consequence) is ConfirmResult.Confirmed) actions.onSetDrRootZygiskEnabled(checked)
         } })
-    if (!state.isFolkZygiskLoading) {
+    if (!state.isDrRootZygiskLoading) {
         SettingsItem(headlineContent = { Text(stringResource(R.string.uts_view_diagnostics)) },
-            supportingContent = { Text(stringResource(if (showFolkZygiskRecovery(state)) R.string.folkzygisk_recover_summary else R.string.settings_folk_zygisk)) },
+            supportingContent = { Text(stringResource(if (showDrRootZygiskRecovery(state)) R.string.drroot_zygisk_recover_summary else R.string.settings_folk_zygisk)) },
             leadingContent = { Icon(Icons.Filled.Info, null) },
-            onClick = actions.onOpenFolkZygisk)
+            onClick = actions.onOpenDrRootZygisk)
     }
 }

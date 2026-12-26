@@ -1,5 +1,5 @@
 #include "daemon.h"
-#include "folkzygisk_paths.h"
+#include "drroot_zygisk_paths.h"
 #include "logging.h"
 #include "misc.h"
 
@@ -10,7 +10,7 @@
 
 __attribute__((visibility("default")))
 void entry(void *addr, size_t size, int tango_flag, int clear_ptrace_msg) {
-  LOGD("ReZygisk%s library injected, version %s", tango_flag ? " [TANGO]" : "", ZKSU_VERSION);
+  LOGD("DrRootZygisk%s library injected, version %s", tango_flag ? " [TANGO]" : "", ZKSU_VERSION);
 
   start_addr = addr;
   block_size = size;
@@ -34,8 +34,8 @@ void entry(void *addr, size_t size, int tango_flag, int clear_ptrace_msg) {
     perform_ptrace_message_clear();
   }
 
-  if (!rezygiskd_zygote_injected()) {
-    LOGE("ReZygiskd is not running");
+  if (!drroot_zygiskd_zygote_injected()) {
+    LOGE("DrRootZygiskd is not running");
 
     return;
   }

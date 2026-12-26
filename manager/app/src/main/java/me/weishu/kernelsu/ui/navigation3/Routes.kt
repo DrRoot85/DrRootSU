@@ -55,7 +55,7 @@ sealed interface Route : NavKey, Parcelable {
 
     @Parcelize
     @Serializable
-    data object FolkZygisk : Route
+    data object DrRootZygisk : Route
 
     @Parcelize
     @Serializable

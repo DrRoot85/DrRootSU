@@ -13,7 +13,7 @@
 
 #define REZYGISK_API_VERSION 5
 
-enum rezygiskd_flags : uint32_t {
+enum drroot_zygiskd_flags : uint32_t {
   PROCESS_GRANTED_ROOT = (1u << 0),
   PROCESS_ON_DENYLIST = (1u << 1),
   PROCESS_KERNEL_OWNS_UMOUNT = (1u << 26),
@@ -99,18 +99,18 @@ struct server_specialize_args_v1 {
   jlong *effective_capabilities;
 };
 
-enum rezygisk_options {
-  /* INFO: Force ReZygisk to umount the root related mounts on this process. This option
-             will only take effect if set in pre...Specialize, as ReZygisk umounts at
+enum drroot_zygisk_options {
+  /* INFO: Force DrRootZygisk to umount the root related mounts on this process. This option
+             will only take effect if set in pre...Specialize, as DrRootZygisk umounts at
              that point.
 
-           ReZygisk Umount System will not umount all root related mounts, read ReZygiskd
+           DrRootZygisk Umount System will not umount all root related mounts, read DrRootZygiskd
              umount_root function in utils.c file to understand how it selects the ones
              to umount.
   */
   FORCE_DENYLIST_UNMOUNT = 0,
 
-  /* INFO: Once set, ReZygisk will dlclose your library from the process, this is assured to
+  /* INFO: Once set, DrRootZygisk will dlclose your library from the process, this is assured to
              happen after post...Specialize, but not at a specific moment due to different
              implementations.
 
@@ -120,7 +120,7 @@ enum rezygisk_options {
   DLCLOSE_MODULE_LIBRARY = 1
 };
 
-struct rezygisk_abi {
+struct drroot_zygisk_abi {
   long api_version;
   void *impl;
 
@@ -130,9 +130,9 @@ struct rezygisk_abi {
   void (*post_server_specialize)(void *, const void *);
 };
 
-struct rezygisk_api {
+struct drroot_zygisk_api {
   void *impl;
-  bool (*register_module)(struct rezygisk_api *, struct rezygisk_abi const *);
+  bool (*register_module)(struct drroot_zygisk_api *, struct drroot_zygisk_abi const *);
 
   void (*hook_jni_native_methods)(JNIEnv *, const char *, JNINativeMethod *, int);
   union {
@@ -146,14 +146,14 @@ struct rezygisk_api {
 
   bool (*plt_hook_commit)();
   int (*connect_companion)(void *);
-  void (*set_option)(void *, enum rezygisk_options opt);
+  void (*set_option)(void *, enum drroot_zygisk_options opt);
   int (*get_module_dir)(void *);
   uint32_t (*get_flags)();
 };
 
-struct rezygisk_module {
-  struct rezygisk_abi abi;
-  struct rezygisk_api api;
+struct drroot_zygisk_module {
+  struct drroot_zygisk_abi abi;
+  struct drroot_zygisk_api api;
 
   struct csoloader lib;
 
@@ -176,11 +176,11 @@ struct rezygisk_module {
     SOURCES:
      - https://clang.llvm.org/extra/clang-tidy/checks/misc/definitions-in-headers.html
 */
-static inline void rz_module_call_on_load(struct rezygisk_module *m, void *env) {
+static inline void rz_module_call_on_load(struct drroot_zygisk_module *m, void *env) {
   m->zygisk_module_entry((void *)&m->api, env);
 }
 
-static inline void rz_module_call_pre_app_specialize(struct rezygisk_module *m, struct app_specialize_args_v5 *args) {
+static inline void rz_module_call_pre_app_specialize(struct drroot_zygisk_module *m, struct app_specialize_args_v5 *args) {
   if (!m->abi.pre_app_specialize) {
     /* NOTE: Original Zygisk API expects all modules to have all specialize functions. Not
                doing so will cause a null pointer deference in Magisk's Zygisk. */
@@ -231,7 +231,7 @@ static inline void rz_module_call_pre_app_specialize(struct rezygisk_module *m, 
   }
 }
 
-static inline void rz_module_call_post_app_specialize(struct rezygisk_module *m, const struct app_specialize_args_v5 *args) {
+static inline void rz_module_call_post_app_specialize(struct drroot_zygisk_module *m, const struct app_specialize_args_v5 *args) {
   if (!m->abi.post_app_specialize) {
     /* NOTE: Original Zygisk API expects all modules to have all specialize functions. Not
                doing so will cause a null pointer deference in Magisk's Zygisk. */
@@ -282,7 +282,7 @@ static inline void rz_module_call_post_app_specialize(struct rezygisk_module *m,
   }
 }
 
-static inline void rz_module_call_pre_server_specialize(struct rezygisk_module *m, struct server_specialize_args_v1 *args) {
+static inline void rz_module_call_pre_server_specialize(struct drroot_zygisk_module *m, struct server_specialize_args_v1 *args) {
   if (!m->abi.pre_server_specialize) {
     /* NOTE: Original Zygisk API expects all modules to have all specialize functions. Not
                doing so will cause a null pointer deference in Magisk's Zygisk. */
@@ -294,7 +294,7 @@ static inline void rz_module_call_pre_server_specialize(struct rezygisk_module *
   m->abi.pre_server_specialize(m->abi.impl, args);
 }
 
-static inline void rz_module_call_post_server_specialize(struct rezygisk_module *m, const struct server_specialize_args_v1 *args) {
+static inline void rz_module_call_post_server_specialize(struct drroot_zygisk_module *m, const struct server_specialize_args_v1 *args) {
   if (!m->abi.post_server_specialize) {
     /* NOTE: Original Zygisk API expects all modules to have all specialize functions. Not
                doing so will cause a null pointer deference in Magisk's Zygisk. */

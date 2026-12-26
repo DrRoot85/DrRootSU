@@ -1,6 +1,6 @@
 ---
 title: Feature Settings
-description: Mount policies, FolkZygisk, Sui, NoMount, kernel info spoofing and network isolation
+description: Mount policies, DrRootZygisk, Sui, NoMount, kernel info spoofing and network isolation
 createTime: 2026/10/24 00:00:00
 permalink: /en/setting/function/
 copyright:
@@ -31,7 +31,7 @@ flowchart TD
     C --> D["Built-in Magic Mount"]
     C --> E["Metamodule"]
     C --> F["NoMount VFS"]
-    A --> G["FolkZygisk"]
+    A --> G["DrRootZygisk"]
     G --> H["Zygisk modules"]
     G --> I["Sui<br/>Shizuku API backend"]
     A --> J["Kernel info spoofing / network isolation"]
@@ -125,9 +125,9 @@ Do not set unknown apps as dynamic manager just to try it. The entry is hidden c
 
 For the dynamic manager flow, see [Dynamic Manager](/en/manager/dynamic-manager/).
 
-## FolkZygisk
+## DrRootZygisk
 
-FolkZygisk is the Zygisk backend driven by FinaSU, used to inject Zygisk modules into Android app processes.
+DrRootZygisk is the Zygisk backend driven by FinaSU, used to inject Zygisk modules into Android app processes.
 
 The status line may show:
 
@@ -141,17 +141,17 @@ The list also shows whether it is enabled for the next boot, the external provid
 
 ::: warning An enabled switch does not mean it took effect this boot
 
-The switch expresses the choice for the next boot. If an external Zygisk provider is also installed, the built-in FolkZygisk steps aside; the actual injection state is determined by the status line and by the result after a reboot.
+The switch expresses the choice for the next boot. If an external Zygisk provider is also installed, the built-in DrRootZygisk steps aside; the actual injection state is determined by the status line and by the result after a reboot.
 
 :::
 
-See [FolkZygisk](/en/builtin/folkzygisk/).
+See [DrRootZygisk](/en/builtin/drroot_zygisk/).
 
 ## Sui
 
 <Badge text="Requires a Zygisk backend" type="warning" />
 
-Sui is the Shizuku API backend built into FinaSU. Sui is not a Zygisk provider itself; ==it must rely on a working Zygisk backend to run==. You can use the built-in FolkZygisk or an external compatible Zygisk provider; either can serve as Sui's backend.
+Sui is the Shizuku API backend built into FinaSU. Sui is not a Zygisk provider itself; ==it must rely on a working Zygisk backend to run==. You can use the built-in DrRootZygisk or an external compatible Zygisk provider; either can serve as Sui's backend.
 
 The practical difference between an external and a built-in provider is this: ==Sui can run, but FinaSU cannot verify the injection result of that external provider==. The status may therefore read "external provider enabled, but injection unverified", which does not mean Sui is necessarily unusable.
 
@@ -340,16 +340,16 @@ It only constrains what new connections the selected apps can open. Do not treat
 
 ::: chat title="Feature settings Q&A"
 {User}
-FolkZygisk shows enabled, so why can't Sui work yet?
+DrRootZygisk shows enabled, so why can't Sui work yet?
 
 {.}
-Check the Zygisk injection state for this boot. Enabled is the choice for the next boot; if FolkZygisk stepped aside for an external provider, or injection has not finished, Sui may still be unavailable.
+Check the Zygisk injection state for this boot. Enabled is the choice for the next boot; if DrRootZygisk stepped aside for an external provider, or injection has not finished, Sui may still be unavailable.
 
 {User}
 Can Sui work with an external Zygisk provider?
 
 {.}
-Yes. Sui relies on a working Zygisk backend, and both the built-in FolkZygisk and external compatible providers can serve. The only difference is that FinaSU cannot verify the external provider's injection result.
+Yes. Sui relies on a working Zygisk backend, and both the built-in DrRootZygisk and external compatible providers can serve. The only difference is that FinaSU cannot verify the external provider's injection result.
 
 {User}
 Why can every app see modules after switching to NoMount?
@@ -374,7 +374,7 @@ Not guaranteed. It mainly blocks new connections; existing connections may keep 
 
 - [Root & Mount Policy](/en/setting/root-policy/)
 - [Custom Unmount Mountpoints](/en/setting/umount-paths/)
-- [FolkZygisk](/en/builtin/folkzygisk/)
+- [DrRootZygisk](/en/builtin/drroot_zygisk/)
 - [Folk Mount](/en/builtin/folk-mount/)
 - [NoMount](/en/builtin/nomount/)
 - [Sui Guide](/en/builtin/sui/)

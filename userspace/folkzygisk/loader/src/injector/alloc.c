@@ -1,5 +1,5 @@
 /* INFO: Heap strings may still persist after freed. Those strings
-           could be abused to detect ReZygisk. This code memsets those
+           could be abused to detect DrRootZygisk. This code memsets those
            strings before it is freed, so it kills those detections.
            
          Those are called due to -Wl,--wrap=free -Wl,--wrap=realloc

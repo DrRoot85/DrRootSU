@@ -17,7 +17,7 @@
 #include "utils.h"
 
 #include "remote_csoloader.h"
-#include "folkzygisk_paths.h"
+#include "drroot_zygisk_paths.h"
 
 bool inject_on_main(int pid, const char *lib_path, uintptr_t libc_init_target, uintptr_t libc_init_got_slot, bool is_tango) {
   LOGI("injecting %s to zygote %d via GOT hook", lib_path, pid);

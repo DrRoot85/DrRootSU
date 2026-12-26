@@ -66,7 +66,7 @@ The local default `KMIS` of `build.sh` is `android15-6.6`. Running a local `lkm`
 
 :::: table Scope of current CI assets
 
-| ABI | Driver/NoMount | `ksud` | FolkZygisk | Sui |
+| ABI | Driver/NoMount | `ksud` | DrRootZygisk | Sui |
 | --- | --- | --- | --- | --- |
 | `arm64-v8a` | Current KMI matrix | Provided | 64-bit and 32-bit injection assets provided | Provided |
 | `x86_64` | Current KMI matrix | Provided | 64-bit and 32-bit injection assets provided | Provided |
@@ -74,7 +74,7 @@ The local default `KMIS` of `build.sh` is `android15-6.6`. Running a local `lkm`
 
 ::::
 
-Do not confuse whether `ksud` runs with full capability support. On `riscv64`, `ksud` and `ksuinit` can currently be built, but the repository's release build has no KernelSU/NoMount module for the corresponding KMI, and no Sui or FolkZygisk payloads; the Manager should report the missing payloads instead of pretending they are available.
+Do not confuse whether `ksud` runs with full capability support. On `riscv64`, `ksud` and `ksuinit` can currently be built, but the repository's release build has no KernelSU/NoMount module for the corresponding KMI, and no Sui or DrRootZygisk payloads; the Manager should report the missing payloads instead of pretending they are available.
 
 Architecture errors are usually more direct:
 

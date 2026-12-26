@@ -8,7 +8,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class FolkZygiskTest {
+class DrRootZygiskTest {
     private fun payload() = JSONObject("""{
         "schema_version":1,"enabled":false,"engine_available":true,
         "enable_blockers":["license_review_required"],"external_providers":[],
@@ -17,7 +17,7 @@ class FolkZygiskTest {
     }""")
 
     @Test fun unknownRebootStateIsNotFalse() {
-        val status = FolkZygiskStatus.fromJson(payload())
+        val status = DrRootZygiskStatus.fromJson(payload())
         assertNull(status.rebootRequired)
         assertEquals(listOf("license_review_required"), status.enableBlockers)
     }
@@ -28,15 +28,15 @@ class FolkZygiskTest {
             "injection_state" to "unknown", "reboot_required" to "false",
         )) {
             assertThrows(Exception::class.java) {
-                FolkZygiskStatus.fromJson(payload().put(key, value))
+                DrRootZygiskStatus.fromJson(payload().put(key, value))
             }
         }
         val missing = payload().apply { remove("enable_blockers") }
-        assertThrows(Exception::class.java) { FolkZygiskStatus.fromJson(missing) }
+        assertThrows(Exception::class.java) { DrRootZygiskStatus.fromJson(missing) }
     }
 
     @Test fun enabledAndBlockedStillExposesRecoveryState() {
-        val status = FolkZygiskStatus.fromJson(
+        val status = DrRootZygiskStatus.fromJson(
             payload()
                 .put("enabled", true)
                 .put("startup_failures", 3)
@@ -51,7 +51,7 @@ class FolkZygiskTest {
     }
 
     @Test fun clearedDiagnosticsAreNullInsteadOfText() {
-        val status = FolkZygiskStatus.fromJson(
+        val status = DrRootZygiskStatus.fromJson(
             payload()
                 .put("startup_failure_code", JSONObject.NULL)
                 .put("startup_failure_detail", JSONObject.NULL),
@@ -61,14 +61,14 @@ class FolkZygiskTest {
     }
 
     @Test fun implementationAvailabilityRequiresTheEngineOrAnExternalProvider() {
-        val disabled = FolkZygiskStatus.fromJson(payload())
+        val disabled = DrRootZygiskStatus.fromJson(payload())
         assertFalse(disabled.providesImplementation())
 
-        val builtIn = FolkZygiskStatus.fromJson(payload().put("enabled", true))
+        val builtIn = DrRootZygiskStatus.fromJson(payload().put("enabled", true))
         assertTrue(builtIn.providesImplementation())
 
-        val external = FolkZygiskStatus.fromJson(
-            payload().put("external_providers", org.json.JSONArray().put("rezygisk")),
+        val external = DrRootZygiskStatus.fromJson(
+            payload().put("external_providers", org.json.JSONArray().put("drroot_zygisk")),
         )
         assertTrue(external.providesImplementation())
     }

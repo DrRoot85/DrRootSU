@@ -12,7 +12,7 @@
 
 FinaSU is a KernelSU-based root solution for Android with a kernel module, Rust userspace daemons, a
 Kotlin Manager app, and docs/web assets. Unlike upstream KernelSU, three engines that upstream
-expects users to install as modules are vendored into this repository and driven by ksud: FolkZygisk
+expects users to install as modules are vendored into this repository and driven by ksud: DrRootZygisk
 (Zygisk), Sui (Shizuku API backend) and NoMount (VFS path redirection).
 
 ## Repository Structure
@@ -21,7 +21,7 @@ expects users to install as modules are vendored into this repository and driven
 /kernel/                      # Kernel module - C code for Linux kernel integration
 /userspace/ksud/              # Userspace daemon - Rust binary, hosts the built-in engines
 /userspace/ksuinit/           # Statically linked init helper that ksud embeds (boot-patch)
-/userspace/folkzygisk/        # Vendored Zygisk engine (ReZygisk-derived, C/C++ + make)
+/userspace/drroot_zygisk/        # Vendored Zygisk engine (DrRootZygisk-derived, C/C++ + make)
 /userspace/nomount/           # Vendored NoMount kernel module sources (C, built per KMI)
 /userspace/sui/               # Vendored Sui payload - Shizuku API backend (Gradle)
 /manager/                     # Android manager app - Kotlin/Jetpack Compose UI
@@ -59,7 +59,7 @@ expects users to install as modules are vendored into this repository and driven
 - **sucompat**: Exec/FS compatibility layer that reroutes `/system/bin/su` to ksud for allowed UIDs, keeping legacy “call su to root” flows working. The hooks live in `kernel/feature/sucompat.c` and are registered by `kernel/hook/syscall_hook_manager.c`; feature toggle `KSU_FEATURE_SU_COMPAT` is declared in `kernel/include/uapi/feature.h` and dispatched in `kernel/policy/feature.c`.
 - **allowlist**: Kernel-managed list of UIDs permitted for root, persisted at `/data/adb/ksu/.allowlist` with default root/non-root profiles. Core logic is in `kernel/policy/allowlist.c` (bitmap storage, persistence, default profile caching) and is initialized from `kernel/core/init.c`; the supercall handlers under `kernel/supercall/` expose getters, deny-list checks, and “should umount modules” decisions. Manager reads and edits it through the JNI calls in `manager/app/src/main/cpp/ksu.cc` and Kotlin `Natives` façade.
 - **built-in engines**: Code that upstream KernelSU expects users to install as modules, vendored here and driven by ksud. Their user-visible contracts are part of this repository's own API surface, and vendored sources must stay byte-identical to upstream unless the change is recorded in the matching `UPSTREAM.md`:
-  - **FolkZygisk** (`userspace/folkzygisk/`, ReZygisk-derived) - controlled from `userspace/ksud/src/zygisk.rs` with assets staged by `userspace/ksud/src/zygisk_assets.rs`; it stands down when an external Zygisk provider is installed.
+  - **DrRootZygisk** (`userspace/drroot_zygisk/`, DrRootZygisk-derived) - controlled from `userspace/ksud/src/zygisk.rs` with assets staged by `userspace/ksud/src/zygisk_assets.rs`; it stands down when an external Zygisk provider is installed.
   - **Sui** (`userspace/sui/`, Shizuku API backend) - payload embedded by ksud, lifecycle owned by `userspace/ksud/src/sui.rs` under the module id `finasu-sui`.
   - **NoMount** (`userspace/nomount/kernel/src/`) - compiled per KMI into `<kmi>_nomount.ko` and embedded; the userspace rule path lives in `userspace/ksud/src/nomount.rs` and `nomount_plan.rs`.
   - **SUSFS** - `userspace/ksud/src/susfs/` configures an existing kernel-side SUSFS installation only; this repository neither patches nor implements SUSFS.
@@ -112,12 +112,12 @@ of them, ALWAYS run these commands in sequence after making code changes:
 3. `cargo fmt` (format)
 4. Fix any errors or warnings before considering the task complete.
 
-### Vendored engines (`userspace/folkzygisk`, `userspace/nomount`, `userspace/sui`)
+### Vendored engines (`userspace/drroot_zygisk`, `userspace/nomount`, `userspace/sui`)
 
 These are not cargo crates. Build them through their own entry points so the vendored sources stay
 byte-identical to upstream:
 
-- `userspace/folkzygisk` - C/C++ Zygisk engine built from `common.mk` / `Makefile` and packaged by `package.py`.
+- `userspace/drroot_zygisk` - C/C++ Zygisk engine built from `common.mk` / `Makefile` and packaged by `package.py`.
 - `userspace/nomount` - kernel-module sources compiled per KMI inside the DDK image by `userspace/nomount/build-lkm.sh` (invoked by `./build.sh nomount`).
 - `userspace/sui` - Gradle project; `./gradlew zipRelease` produces the payload that `./build.sh sui` stages for ksud to embed.
 
@@ -175,13 +175,13 @@ to the SPA HTML and the patcher cannot find `ksuinit`. Restart `pnpm docs:dev` a
 - For a release APK use `./build.sh all` (or at least `./build.sh ksud apk repack`) rather than shipping a hand-built `assembleRelease` output.
 - For manual Manager validation on a device with the signed app, build with `APP_BUILD_TYPE=debug ./build.sh apk repack`. Verify the APK's V2 signature and match its signing certificate to the installed `me.yuki.fina` before updating in place with `adb install -r`.
 - Run `./gradlew :app:connectedDebugAndroidTest` with `-PIS_PR_BUILD=true` on a phone holding the signed app: the default package replaces `me.yuki.fina`, losing its data, while the PR build installs `me.yuki.fina.pr` beside it.
-- FolkZygisk is not unconditionally active: it stands down when another Zygisk provider is installed, so the built-in engine alone does not prove Zygisk is running.
+- DrRootZygisk is not unconditionally active: it stands down when another Zygisk provider is installed, so the built-in engine alone does not prove Zygisk is running.
 - SUSFS controls only work on kernels that already carry the kernel-side SUSFS patch; never describe the module as providing SUSFS.
 - NoMount is a second kernel module built per KMI. A single-KMI local build silently ships NoMount for one KMI only.
 
 ## Git Commit
 
-- Mirror existing history style: `<scope>: <summary>` with a short lowercase scope tied to the touched area (e.g., `kernel`, `ksud`, `manager`, `sui`, `nomount`, `folkzygisk`, `docs`, `scripts`). Keep the summary concise, sentence case, and avoid trailing period.
+- Mirror existing history style: `<scope>: <summary>` with a short lowercase scope tied to the touched area (e.g., `kernel`, `ksud`, `manager`, `sui`, `nomount`, `drroot_zygisk`, `docs`, `scripts`). Keep the summary concise, sentence case, and avoid trailing period.
 - Prefer one scope; if multiple areas change, pick the primary one rather than chaining scopes. For doc-only changes use `docs:`; for multi-lang string updates use `translations:` if that matches log history.
 - Keep subject lines brief (target ≤72 chars), no body unless necessary. If referencing a PR/issue, append `(#1234)` at the end as seen in history.
 - Before committing, glance at recent `git log --oneline` to stay consistent with current prefixes and capitalization used in this repo.

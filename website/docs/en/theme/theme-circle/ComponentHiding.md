@@ -45,7 +45,7 @@ The following basic facts are always shown:
 - SELinux;
 - Seccomp.
 
-Hiding Zygisk or SUSFS does not turn off FolkZygisk, an external provider or SUSFS kernel features; hiding the hook type does not change the kernel backend either. When troubleshooting detection problems, either show the corresponding row again or check the current boot state on the feature page.
+Hiding Zygisk or SUSFS does not turn off DrRootZygisk, an external provider or SUSFS kernel features; hiding the hook type does not change the kernel backend either. When troubleshooting detection problems, either show the corresponding row again or check the current boot state on the feature page.
 
 ## Bottom Support Card
 

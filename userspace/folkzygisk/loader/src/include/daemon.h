@@ -5,7 +5,7 @@
 
 #include <unistd.h>
 
-enum rezygiskd_actions {
+enum drroot_zygiskd_actions {
   ZygoteInjected,
   GetProcessFlags,
   GetInfo,
@@ -29,7 +29,7 @@ enum root_impl {
   ROOT_IMPL_MAGISK
 };
 
-struct rezygisk_info {
+struct drroot_zygisk_info {
   struct zygisk_modules modules;
   enum root_impl root_impl;
   pid_t pid;
@@ -41,33 +41,33 @@ enum mount_namespace_state {
   Mounted
 };
 
-#include "folkzygisk_paths.h"
+#include "drroot_zygisk_paths.h"
 #define TMP_PATH FOLKZYGISK_RUNTIME_DIR
 
-static inline const char *rezygiskd_get_path() {
+static inline const char *drroot_zygiskd_get_path() {
   return TMP_PATH;
 }
 
-bool rezygiskd_zygote_injected();
+bool drroot_zygiskd_zygote_injected();
 
-uint32_t rezygiskd_get_process_flags(uid_t uid, const char *const process);
+uint32_t drroot_zygiskd_get_process_flags(uid_t uid, const char *const process);
 
-void rezygiskd_get_info(struct rezygisk_info *info);
+void drroot_zygiskd_get_info(struct drroot_zygisk_info *info);
 
-void free_rezygisk_info(struct rezygisk_info *info);
+void free_drroot_zygisk_info(struct drroot_zygisk_info *info);
 
-bool rezygiskd_read_modules(struct zygisk_modules *modules);
+bool drroot_zygiskd_read_modules(struct zygisk_modules *modules);
 
 void free_modules(struct zygisk_modules *modules);
 
-int rezygiskd_connect_companion(size_t index);
+int drroot_zygiskd_connect_companion(size_t index);
 
-int rezygiskd_get_module_dir(size_t index);
+int drroot_zygiskd_get_module_dir(size_t index);
 
-void rezygiskd_zygote_restart();
+void drroot_zygiskd_zygote_restart();
 
-bool rezygiskd_update_mns(enum mount_namespace_state nms_state, char *buf, size_t buf_size);
+bool drroot_zygiskd_update_mns(enum mount_namespace_state nms_state, char *buf, size_t buf_size);
 
-bool rezygiskd_remove_module(size_t index);
+bool drroot_zygiskd_remove_module(size_t index);
 
 #endif /* DAEMON_H */

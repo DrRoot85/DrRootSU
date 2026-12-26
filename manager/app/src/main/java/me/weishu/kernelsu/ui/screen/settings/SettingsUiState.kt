@@ -5,7 +5,7 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import me.weishu.kernelsu.data.model.FolkMountMode
 import me.weishu.kernelsu.data.model.FolkMountStatus
-import me.weishu.kernelsu.data.model.FolkZygiskStatus
+import me.weishu.kernelsu.data.model.DrRootZygiskStatus
 import me.weishu.kernelsu.data.model.FeatureChange
 import me.weishu.kernelsu.data.model.HomeLayoutStyle
 import me.weishu.kernelsu.data.model.HomeBadge
@@ -93,10 +93,10 @@ data class SettingsUiState(
     val nomountStatus: NomountStatus? = null,
     val isNomountLoading: Boolean = true,
     val nomountReadError: Boolean = false,
-    val folkZygiskStatus: FolkZygiskStatus? = null,
-    val isFolkZygiskLoading: Boolean = true,
+    val folkZygiskStatus: DrRootZygiskStatus? = null,
+    val isDrRootZygiskLoading: Boolean = true,
     val folkZygiskReadError: Boolean = false,
-    val isFolkZygiskWriting: Boolean = false,
+    val isDrRootZygiskWriting: Boolean = false,
     /** Whether the kernel reports a usable SUSFS: gates the home card's SUSFS row switch. */
     val susfsDetected: Boolean = false,
     // Sui extension
@@ -155,8 +155,8 @@ data class SettingsScreenActions(
     val onSetAvcSpoofEnabled: (Boolean) -> Unit,
     val onSetFolkMountMode: (FolkMountMode) -> Unit,
     val onOpenNomount: () -> Unit,
-    val onOpenFolkZygisk: () -> Unit,
-    val onSetFolkZygiskEnabled: (Boolean) -> Unit,
+    val onOpenDrRootZygisk: () -> Unit,
+    val onSetDrRootZygiskEnabled: (Boolean) -> Unit,
     val onSetSuiEnabled: (Boolean) -> Unit,
     val onRepairSui: () -> Unit,
     val onManageSuiPermissions: () -> Unit,

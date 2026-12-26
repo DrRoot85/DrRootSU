@@ -76,13 +76,13 @@ fun isLSPosedModule(id: String, name: String): Boolean = XposedFrameworkNames.an
 private val ZygiskProviderIds = setOf(
     "zygisksu",
     "zygisknext",
-    "rezygisk",
+    "drroot_zygisk",
     "neozygisk",
     "nekozygisk",
     "shirokozygisk",
     "onyxzygisk",
     "yukizygisk",
-    "brezygisk",
+    "bdrroot_zygisk",
     "zloader_core",
 )
 

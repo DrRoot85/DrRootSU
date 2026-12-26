@@ -356,8 +356,8 @@ export const docsSidebar: ThemeSidebarItem[] = [
         icon: 'ri:hard-drive-3-line',
       },
       {
-        text: 'FolkZygisk',
-        link: '/builtin/folkzygisk/',
+        text: 'DrRootZygisk',
+        link: '/builtin/drroot_zygisk/',
         icon: 'ri:apps-2-line',
       },
       {
@@ -1131,8 +1131,8 @@ export const enDocsSidebar: ThemeSidebarItem[] = [
         icon: 'ri:hard-drive-3-line',
       },
       {
-        text: 'FolkZygisk',
-        link: '/en/builtin/folkzygisk/',
+        text: 'DrRootZygisk',
+        link: '/en/builtin/drroot_zygisk/',
         icon: 'ri:apps-2-line',
       },
       {

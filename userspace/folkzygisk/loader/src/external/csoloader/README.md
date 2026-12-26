@@ -99,7 +99,7 @@ It is mandatory to follow the PerformanC's [contribution guidelines](https://git
 
 ## Projects using CSOLoader
 
-- [ReZygisk](https://github.com/PerformanC/ReZygisk)
+- [DrRootZygisk](https://github.com/Dr-TSNG/ZygiskNext)
 
 ## License
 

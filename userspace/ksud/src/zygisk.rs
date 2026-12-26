@@ -1,4 +1,4 @@
-//! FolkZygisk provider selection, external-provider step-aside and status reporting.
+//! DrRootZygisk provider selection, external-provider step-aside and status reporting.
 //! Engine readiness and injection are separate from next-boot configuration.
 //!
 //! An active external provider wins: the built-in engine stays idle without touching module
@@ -16,7 +16,7 @@ use std::path::Path;
 
 const CONFIG: &str = "/data/adb/ksu/zygisk.json";
 const LOCK: &str = "/data/adb/ksu/zygisk.lock";
-const ENGINE: &str = "/data/adb/ksu/bin/folkzygisk";
+const ENGINE: &str = "/data/adb/ksu/bin/drroot_zygisk";
 const MODULES: &str = "/data/adb/modules";
 const UPDATES: &str = "/data/adb/modules_update";
 const RUNTIME: &str = "/data/adb/ksu/.zygisk/state.json";
@@ -151,9 +151,9 @@ fn diagnostic_detail(detail: &str) -> String {
 
 fn load_guard(path: &Path) -> Result<BootGuard> {
     match fs::read(path) {
-        Ok(bytes) => serde_json::from_slice(&bytes).context("Invalid FolkZygisk boot guard"),
+        Ok(bytes) => serde_json::from_slice(&bytes).context("Invalid DrRootZygisk boot guard"),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(BootGuard::default()),
-        Err(error) => Err(error).context("Read FolkZygisk boot guard"),
+        Err(error) => Err(error).context("Read DrRootZygisk boot guard"),
     }
 }
 
@@ -174,10 +174,10 @@ fn clear_stale_runtime(runtime_dir: &Path) -> Result<()> {
     // SAFETY: lock owns a valid descriptor; closing it releases the flock.
     ensure!(
         unsafe { libc::flock(lock.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0,
-        "A FolkZygisk monitor owns the runtime directory"
+        "A DrRootZygisk monitor owns the runtime directory"
     );
-    for entry in fs::read_dir(runtime_dir).context("Read FolkZygisk runtime directory")? {
-        let entry = entry.context("Read FolkZygisk runtime entry")?;
+    for entry in fs::read_dir(runtime_dir).context("Read DrRootZygisk runtime directory")? {
+        let entry = entry.context("Read DrRootZygisk runtime entry")?;
         if entry.file_name() == "monitor.lock" {
             continue;
         }
@@ -187,7 +187,7 @@ fn clear_stale_runtime(runtime_dir: &Path) -> Result<()> {
             _ => fs::remove_file(&path),
         };
         result
-            .with_context(|| format!("Clear stale FolkZygisk runtime entry {}", path.display()))?;
+            .with_context(|| format!("Clear stale DrRootZygisk runtime entry {}", path.display()))?;
     }
     Ok(())
 }
@@ -232,7 +232,7 @@ pub fn detach_from_service_cgroup() -> std::io::Result<()> {
 /// SELinux rules the built-in engine needs in order to inject. The engine's runtime tree lives
 /// under `/data/adb`, whose ancestor directories are labelled `adb_data_file`; without search
 /// access the zygote cannot even resolve the path, so the injected `openat` for `libzygisk.so`
-/// fails with `EACCES`. The rules mirror what a working external provider ships (e.g. ReZygisk)
+/// fails with `EACCES`. The rules mirror what a working external provider ships (e.g. DrRootZygisk)
 /// and define the `zygisk_file` label the daemon applies to its daemon socket. The running policy
 /// is reset on every reboot, so this must be applied on each boot before the monitor starts.
 /// `unlabeled`/`sys_chroot` cover the daemon's mount-namespace fd (an `nsfs` inode) that the
@@ -262,7 +262,7 @@ allow system_server system_server process execmem
 
 #[cfg(target_os = "android")]
 fn apply_sepolicy_rules() -> Result<()> {
-    crate::sepolicy::live_patch(SEPOLICY_RULES).context("Apply FolkZygisk SELinux policy rules")
+    crate::sepolicy::live_patch(SEPOLICY_RULES).context("Apply DrRootZygisk SELinux policy rules")
 }
 
 #[cfg(target_os = "android")]
@@ -279,7 +279,7 @@ pub fn post_fs_data(safe_mode: bool) -> Result<()> {
     // An active external provider wins. Step aside before touching the boot
     // guard so that yielding never consumes a startup attempt.
     if !providers(Path::new(MODULES), Path::new(UPDATES))?.is_empty() {
-        log::info!("External Zygisk provider active; built-in FolkZygisk steps aside");
+        log::info!("External Zygisk provider active; built-in DrRootZygisk steps aside");
         return Ok(());
     }
 
@@ -290,7 +290,7 @@ pub fn post_fs_data(safe_mode: bool) -> Result<()> {
     if let Some(runtime) = match read_runtime(Path::new(RUNTIME), Path::new("/proc")) {
         Ok(runtime) => runtime,
         Err(error) => {
-            log::warn!("FolkZygisk runtime status is invalid: {error:#}");
+            log::warn!("DrRootZygisk runtime status is invalid: {error:#}");
             guard.record_issue(
                 &epoch,
                 StartupIssueCode::RuntimeInvalid,
@@ -302,12 +302,12 @@ pub fn post_fs_data(safe_mode: bool) -> Result<()> {
         }
     } {
         log::info!(
-            "FolkZygisk monitor is already alive this kernel boot; injection state: {}",
+            "DrRootZygisk monitor is already alive this kernel boot; injection state: {}",
             injection_state(Some(&runtime))
         );
         guard.mark_handled(&epoch);
         if let Err(error) = write_json(Path::new(BOOT_GUARD), &guard) {
-            log::warn!("Could not persist FolkZygisk handled cycle: {error:#}");
+            log::warn!("Could not persist DrRootZygisk handled cycle: {error:#}");
         }
         return Ok(());
     }
@@ -315,7 +315,7 @@ pub fn post_fs_data(safe_mode: bool) -> Result<()> {
     if guard.blocked() || guard.handled_this_cycle(&epoch) {
         guard.mark_handled(&epoch);
         if let Err(error) = write_json(Path::new(BOOT_GUARD), &guard) {
-            log::warn!("Could not persist FolkZygisk blocked cycle: {error:#}");
+            log::warn!("Could not persist DrRootZygisk blocked cycle: {error:#}");
         }
         return Ok(());
     }
@@ -332,12 +332,12 @@ pub fn post_fs_data(safe_mode: bool) -> Result<()> {
             guard.record_issue(&epoch, code, format!("{error:#}"), false);
             if let Err(write_error) = write_json(Path::new(BOOT_GUARD), &guard) {
                 log::warn!(
-                    "Could not persist FolkZygisk engine diagnostic: {write_error:#}; original error: {error:#}"
+                    "Could not persist DrRootZygisk engine diagnostic: {write_error:#}; original error: {error:#}"
                 );
             }
-            return Err(error).context("FolkZygisk engine refresh failed");
+            return Err(error).context("DrRootZygisk engine refresh failed");
         }
-        log::info!("FolkZygisk engine updated from the installed Manager package");
+        log::info!("DrRootZygisk engine updated from the installed Manager package");
     }
 
     let runtime_dir = Path::new(RUNTIME).parent().context("Runtime directory")?;
@@ -346,7 +346,7 @@ pub fn post_fs_data(safe_mode: bool) -> Result<()> {
         let metadata = fs::symlink_metadata(runtime_dir)?;
         ensure!(
             metadata.is_dir() && metadata.uid() == 0,
-            "Unsafe FolkZygisk runtime directory"
+            "Unsafe DrRootZygisk runtime directory"
         );
         fs::set_permissions(runtime_dir, fs::Permissions::from_mode(0o711))?;
         crate::restorecon::setsyscon(runtime_dir)?;
@@ -361,7 +361,7 @@ pub fn post_fs_data(safe_mode: bool) -> Result<()> {
         );
         if let Err(write_error) = write_json(Path::new(BOOT_GUARD), &guard) {
             log::warn!(
-                "Could not persist FolkZygisk runtime diagnostic: {write_error:#}; original error: {error:#}"
+                "Could not persist DrRootZygisk runtime diagnostic: {write_error:#}; original error: {error:#}"
             );
         }
         return Err(error);
@@ -382,7 +382,7 @@ pub fn post_fs_data(safe_mode: bool) -> Result<()> {
         guard.record_issue(&epoch, code, format!("{error:#}"), true);
         if let Err(write_error) = write_json(Path::new(BOOT_GUARD), &guard) {
             log::warn!(
-                "Could not persist FolkZygisk startup diagnostic: {write_error:#}; original error: {error:#}"
+                "Could not persist DrRootZygisk startup diagnostic: {write_error:#}; original error: {error:#}"
             );
         }
         return Err(error);
@@ -419,7 +419,7 @@ fn start_monitor() -> Result<()> {
     // The zygote must be able to search the engine's parent directories and read the injected
     // library and daemon socket; without these rules the injected remote `openat` fails with EACCES.
     if let Err(e) = apply_sepolicy_rules() {
-        log::warn!("FolkZygisk sepolicy rules failed to apply: {e}");
+        log::warn!("DrRootZygisk sepolicy rules failed to apply: {e}");
     }
     let executable = if cfg!(target_pointer_width = "64") {
         "bin/zygisk-ptrace64"
@@ -453,7 +453,7 @@ fn start_monitor() -> Result<()> {
             Ok(Some(_)) => {
                 break Err(StartupFailure {
                     code: StartupIssueCode::MonitorExited,
-                    source: anyhow::anyhow!("FolkZygisk monitor exited before readiness"),
+                    source: anyhow::anyhow!("DrRootZygisk monitor exited before readiness"),
                 }
                 .into());
             }
@@ -474,13 +474,13 @@ fn start_monitor() -> Result<()> {
             {
                 break Ok(());
             }
-            Err(error) => log::debug!("FolkZygisk awaiting valid status: {error:#}"),
+            Err(error) => log::debug!("DrRootZygisk awaiting valid status: {error:#}"),
             _ => {}
         }
         if Instant::now() >= deadline {
             break Err(StartupFailure {
                 code: StartupIssueCode::ReadinessTimeout,
-                source: anyhow::anyhow!("FolkZygisk readiness timeout"),
+                source: anyhow::anyhow!("DrRootZygisk readiness timeout"),
             }
             .into());
         }
@@ -568,11 +568,11 @@ pub fn prepare_soft_reboot() -> Result<()> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .context("Stop failed FolkZygisk monitor")?;
-    let status = wait_child_until(&mut child, deadline, "FolkZygisk ctl exit")?;
+        .context("Stop failed DrRootZygisk monitor")?;
+    let status = wait_child_until(&mut child, deadline, "DrRootZygisk ctl exit")?;
     ensure!(
         status.success(),
-        "Failed FolkZygisk monitor refused the soft-reboot exit request"
+        "Failed DrRootZygisk monitor refused the soft-reboot exit request"
     );
     while Instant::now() < deadline {
         if read_runtime(Path::new(RUNTIME), Path::new("/proc"))?.is_none() {
@@ -580,7 +580,7 @@ pub fn prepare_soft_reboot() -> Result<()> {
         }
         std::thread::sleep(Duration::from_millis(20));
     }
-    anyhow::bail!("FolkZygisk monitor did not release its runtime before soft reboot")
+    anyhow::bail!("DrRootZygisk monitor did not release its runtime before soft reboot")
 }
 
 #[cfg(target_os = "android")]
@@ -594,7 +594,7 @@ pub fn services() -> Result<()> {
     }
     let runtime = read_runtime(Path::new(RUNTIME), Path::new("/proc"))?;
     log::info!(
-        "FolkZygisk service health: {}",
+        "DrRootZygisk service health: {}",
         injection_state(runtime.as_ref())
     );
     Ok(())
@@ -623,9 +623,9 @@ pub fn boot_completed() -> Result<()> {
         && let Err(error) = write_json(Path::new(BOOT_GUARD), &guard)
     {
         if injected {
-            return Err(error).context("Clear FolkZygisk startup protection");
+            return Err(error).context("Clear DrRootZygisk startup protection");
         }
-        log::warn!("Could not persist FolkZygisk boot-completion diagnostic: {error:#}");
+        log::warn!("Could not persist DrRootZygisk boot-completion diagnostic: {error:#}");
     }
     Ok(())
 }
@@ -667,9 +667,9 @@ pub enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// Enable FolkZygisk for the next boot
+    /// Enable DrRootZygisk for the next boot
     Enable,
-    /// Disable FolkZygisk for the next boot
+    /// Disable DrRootZygisk for the next boot
     Disable,
     /// Clear the startup failure latch without enabling or starting injection
     ResetFailures,
@@ -874,13 +874,13 @@ fn read_runtime(path: &Path, proc: &Path) -> Result<Option<RuntimeStatus>> {
     let bytes = match fs::read(path) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error).context("Read FolkZygisk runtime status"),
+        Err(error) => return Err(error).context("Read DrRootZygisk runtime status"),
     };
     let mut runtime: RuntimeStatus =
-        serde_json::from_slice(&bytes).context("Invalid FolkZygisk runtime status")?;
+        serde_json::from_slice(&bytes).context("Invalid DrRootZygisk runtime status")?;
     ensure!(
         runtime.schema_version == 1,
-        "Unsupported FolkZygisk status schema"
+        "Unsupported DrRootZygisk status schema"
     );
     let boot = fs::read_to_string(proc.join("sys/kernel/random/boot_id"))?;
     if runtime.boot_id != boot.trim()
@@ -892,7 +892,7 @@ fn read_runtime(path: &Path, proc: &Path) -> Result<Option<RuntimeStatus>> {
         runtime.abis.len() == 2
             && runtime.abis.contains_key("64")
             && runtime.abis.contains_key("32"),
-        "Invalid FolkZygisk ABI status"
+        "Invalid DrRootZygisk ABI status"
     );
     for abi in runtime.abis.values_mut() {
         abi.daemon_running &= same_process(proc, abi.daemon_pid, abi.daemon_start_ticks);
@@ -936,22 +936,22 @@ fn is_provider(id: &str) -> bool {
         id,
         "zygisksu"
             | "zygisknext"
-            | "rezygisk"
+            | "drroot_zygisk"
             | "neozygisk"
             | "nekozygisk"
             | "shirokozygisk"
             | "onyxzygisk"
             | "yukizygisk"
-            | "brezygisk"
+            | "bdrroot_zygisk"
             | "zloader_core"
     )
 }
 
 fn read_config(path: &Path) -> Result<Config> {
     match fs::read(path) {
-        Ok(bytes) => serde_json::from_slice(&bytes).context("Invalid FolkZygisk configuration"),
+        Ok(bytes) => serde_json::from_slice(&bytes).context("Invalid DrRootZygisk configuration"),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Config::default()),
-        Err(error) => Err(error).context("Read FolkZygisk configuration"),
+        Err(error) => Err(error).context("Read DrRootZygisk configuration"),
     }
 }
 
@@ -990,7 +990,7 @@ fn providers(modules: &Path, updates: &Path) -> Result<Vec<String>> {
     Ok(ids.into_iter().collect())
 }
 
-/// Serialize FolkZygisk configuration changes and boot-startup checks.
+/// Serialize DrRootZygisk configuration changes and boot-startup checks.
 /// flock is released by closing the descriptor, including on error/unwind.
 fn lock() -> Result<File> {
     fs::create_dir_all("/data/adb/ksu")?;
@@ -1004,7 +1004,7 @@ fn lock() -> Result<File> {
     // SAFETY: file owns a valid descriptor for the duration of this call.
     if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
         return Err(std::io::Error::last_os_error())
-            .context("FolkZygisk configuration is busy; retry after it finishes");
+            .context("DrRootZygisk configuration is busy; retry after it finishes");
     }
     Ok(file)
 }
@@ -1025,7 +1025,7 @@ fn embedded_engine_files() -> Result<Vec<(String, Vec<u8>)>> {
     crate::zygisk_assets::FILES
         .iter()
         .map(|name| {
-            let bytes = crate::assets::get_asset_data(&format!("folkzygisk/{name}"))?;
+            let bytes = crate::assets::get_asset_data(&format!("drroot_zygisk/{name}"))?;
             Ok(((*name).to_owned(), bytes.into_owned()))
         })
         .collect()
@@ -1039,7 +1039,7 @@ fn engine_update_required(engine: &Path) -> Result<bool> {
 fn engine_update_required_for(engine: &Path, files: &[(String, Vec<u8>)]) -> Result<bool> {
     let expected = crate::zygisk_assets::asset_version(files)?;
     let installed = crate::zygisk_assets::installed_version(
-        engine.parent().context("FolkZygisk engine parent")?,
+        engine.parent().context("DrRootZygisk engine parent")?,
     )?;
     Ok(installed.as_deref() != Some(expected.as_str()))
 }
@@ -1047,9 +1047,9 @@ fn engine_update_required_for(engine: &Path, files: &[(String, Vec<u8>)]) -> Res
 fn write_config(path: &Path, config: &Config) -> Result<()> {
     // Fields written by another version belong to that version and must survive a toggle.
     let mut fields = match fs::read(path) {
-        Ok(bytes) => serde_json::from_slice(&bytes).context("Invalid FolkZygisk configuration")?,
+        Ok(bytes) => serde_json::from_slice(&bytes).context("Invalid DrRootZygisk configuration")?,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => serde_json::Map::new(),
-        Err(error) => return Err(error).context("Read FolkZygisk configuration"),
+        Err(error) => return Err(error).context("Read DrRootZygisk configuration"),
     };
     fields.insert("enabled".to_owned(), config.enabled.into());
     write_json(path, &fields)
@@ -1065,7 +1065,7 @@ fn write_json(path: &Path, value: &impl Serialize) -> Result<()> {
     file.write_all(b"\n")?;
     file.as_file().sync_all()?;
     file.persist(path)
-        .context("Persist FolkZygisk configuration")?;
+        .context("Persist DrRootZygisk configuration")?;
     File::open(parent)?.sync_all()?;
     Ok(())
 }
@@ -1097,11 +1097,11 @@ fn ensure_engine_installable(
 ) -> Result<()> {
     ensure!(
         !runtime_is_live,
-        "Cannot update a live FolkZygisk engine; soft reboot or disable it first"
+        "Cannot update a live DrRootZygisk engine; soft reboot or disable it first"
     );
     ensure!(
         !guard.handled_this_cycle(epoch),
-        "FolkZygisk startup was already handled in this userspace boot; soft reboot before installing"
+        "DrRootZygisk startup was already handled in this userspace boot; soft reboot before installing"
     );
     Ok(())
 }
@@ -1109,13 +1109,13 @@ fn ensure_engine_installable(
 fn print_enable_hint() {
     match providers(Path::new(MODULES), Path::new(UPDATES)) {
         Ok(external) if !external.is_empty() => println!(
-            "FolkZygisk enabled, but external provider(s) {} take precedence; the built-in engine will step aside",
+            "DrRootZygisk enabled, but external provider(s) {} take precedence; the built-in engine will step aside",
             external.join(", ")
         ),
-        Ok(_) => println!("FolkZygisk enabled for the next boot; reboot required"),
+        Ok(_) => println!("DrRootZygisk enabled for the next boot; reboot required"),
         Err(error) => {
             log::warn!("Could not scan Zygisk providers: {error:#}");
-            println!("FolkZygisk enabled for the next boot; reboot required");
+            println!("DrRootZygisk enabled for the next boot; reboot required");
         }
     }
 }
@@ -1146,7 +1146,7 @@ pub fn run(command: &Command) -> Result<()> {
         }
         Command::Disable => {
             write_config(Path::new(CONFIG), &Config { enabled: false })?;
-            println!("FolkZygisk disabled for the next boot");
+            println!("DrRootZygisk disabled for the next boot");
         }
         Command::ResetFailures => {
             let epoch = crate::startup_epoch::current_or_create()?;
@@ -1157,7 +1157,7 @@ pub fn run(command: &Command) -> Result<()> {
             // Compatibility command: never permits another attempt in this cycle.
             guard.mark_handled(&epoch);
             write_json(Path::new(BOOT_GUARD), &guard)?;
-            println!("FolkZygisk startup protection reset for the next boot");
+            println!("DrRootZygisk startup protection reset for the next boot");
         }
         Command::Recover => {
             let epoch = crate::startup_epoch::current_or_create()?;
@@ -1167,7 +1167,7 @@ pub fn run(command: &Command) -> Result<()> {
                 None
             } else {
                 Some(install_engine_locked(&epoch, &guard).context(
-                    "FolkZygisk cannot safely restore its missing engine in this userspace boot",
+                    "DrRootZygisk cannot safely restore its missing engine in this userspace boot",
                 )?)
             };
 
@@ -1175,19 +1175,19 @@ pub fn run(command: &Command) -> Result<()> {
             // latch in place, but it cannot make this cycle attempt startup.
             guard.mark_handled(&epoch);
             write_json(Path::new(BOOT_GUARD), &guard)
-                .context("FolkZygisk recovery could not reserve the current userspace boot")?;
+                .context("DrRootZygisk recovery could not reserve the current userspace boot")?;
             write_config(Path::new(CONFIG), &Config { enabled: true }).context(
-                "FolkZygisk could not be enabled; the current userspace boot remains protected",
+                "DrRootZygisk could not be enabled; the current userspace boot remains protected",
             )?;
             guard.clear_failures(&epoch);
             write_json(Path::new(BOOT_GUARD), &guard).context(
-                "FolkZygisk was enabled and the current boot remains protected, but the startup latch could not be cleared",
+                "DrRootZygisk was enabled and the current boot remains protected, but the startup latch could not be cleared",
             )?;
 
             if let Some(version) = installed {
-                println!("FolkZygisk recovered and engine installed: {version}; restart required");
+                println!("DrRootZygisk recovered and engine installed: {version}; restart required");
             } else {
-                println!("FolkZygisk recovered; restart required");
+                println!("DrRootZygisk recovered; restart required");
             }
             print_enable_hint();
         }
@@ -1197,7 +1197,7 @@ pub fn run(command: &Command) -> Result<()> {
             guard.prepare_cycle(&epoch);
             let version = install_engine_locked(&epoch, &guard)?;
             println!(
-                "FolkZygisk engine installed: {version}; provider selection unchanged, no injection started"
+                "DrRootZygisk engine installed: {version}; provider selection unchanged, no injection started"
             );
         }
     }
@@ -1432,7 +1432,7 @@ mod tests {
             ..BootGuard::default()
         };
         let live = ensure_engine_installable(&epoch, &BootGuard::default(), true).unwrap_err();
-        assert!(format!("{live:#}").contains("live FolkZygisk engine"));
+        assert!(format!("{live:#}").contains("live DrRootZygisk engine"));
         let handled = ensure_engine_installable(&epoch, &guard, false).unwrap_err();
         assert!(format!("{handled:#}").contains("already handled"));
     }
@@ -1440,7 +1440,7 @@ mod tests {
     #[test]
     fn selected_engine_must_match_embedded_assets() -> Result<()> {
         let dir = tempfile::tempdir()?;
-        let engine = dir.path().join("bin/folkzygisk");
+        let engine = dir.path().join("bin/drroot_zygisk");
         let files = crate::zygisk_assets::FILES
             .iter()
             .map(|name| ((*name).to_owned(), vec![1]))
@@ -1448,8 +1448,8 @@ mod tests {
         assert!(engine_update_required_for(&engine, &files)?);
 
         let version = crate::zygisk_assets::asset_version(&files)?;
-        fs::create_dir_all(dir.path().join("bin/folkzygisk-versions").join(&version))?;
-        std::os::unix::fs::symlink(Path::new("folkzygisk-versions").join(version), &engine)?;
+        fs::create_dir_all(dir.path().join("bin/drroot_zygisk-versions").join(&version))?;
+        std::os::unix::fs::symlink(Path::new("drroot_zygisk-versions").join(version), &engine)?;
         assert!(!engine_update_required_for(&engine, &files)?);
         Ok(())
     }
@@ -1566,13 +1566,13 @@ mod tests {
         for id in [
             "zygisksu",
             "zygisknext",
-            "rezygisk",
+            "drroot_zygisk",
             "neozygisk",
             "nekozygisk",
             "shirokozygisk",
             "onyxzygisk",
             "yukizygisk",
-            "brezygisk",
+            "bdrroot_zygisk",
             "zloader_core",
         ] {
             assert!(is_provider(id));
@@ -1587,15 +1587,15 @@ mod tests {
         let dir = tempfile::tempdir()?;
         let modules = dir.path().join("modules");
         let updates = dir.path().join("modules_update");
-        fs::create_dir_all(modules.join("rezygisk"))?;
-        fs::create_dir_all(updates.join("rezygisk"))?;
-        assert_eq!(providers(&modules, &updates)?, vec!["rezygisk"]);
+        fs::create_dir_all(modules.join("drroot_zygisk"))?;
+        fs::create_dir_all(updates.join("drroot_zygisk"))?;
+        assert_eq!(providers(&modules, &updates)?, vec!["drroot_zygisk"]);
         for marker in ["disable", "remove"] {
-            fs::write(modules.join("rezygisk").join(marker), "")?;
+            fs::write(modules.join("drroot_zygisk").join(marker), "")?;
             assert!(providers(&modules, &updates)?.is_empty());
-            fs::remove_file(modules.join("rezygisk").join(marker))?;
+            fs::remove_file(modules.join("drroot_zygisk").join(marker))?;
         }
-        fs::write(updates.join("rezygisk/disable"), "")?;
+        fs::write(updates.join("drroot_zygisk/disable"), "")?;
         assert!(providers(&modules, &updates)?.is_empty());
         Ok(())
     }
@@ -1695,13 +1695,13 @@ mod tests {
         let dir = tempfile::tempdir()?;
         let modules = dir.path().join("modules");
         let updates = dir.path().join("updates");
-        for id in ["zygisksu", "rezygisk", "onyxzygisk"] {
+        for id in ["zygisksu", "drroot_zygisk", "onyxzygisk"] {
             fs::create_dir_all(modules.join(id))?;
             fs::create_dir_all(updates.join(id))?;
         }
         assert_eq!(
             providers(&modules, &updates)?,
-            vec!["onyxzygisk", "rezygisk", "zygisksu"]
+            vec!["onyxzygisk", "drroot_zygisk", "zygisksu"]
         );
         Ok(())
     }

@@ -14,10 +14,10 @@ all:
 		esac; \
 		$(MAKE) -C loader BUILD_DIR=$(BUILD_DIR) BUILD_TYPE=$(BUILD_TYPE) \
 			ARCH=$$arch NDK_PATH=$(NDK_PATH) API_LEVEL=$(API_LEVEL) \
-			ZKSU_VERSION=FolkZygisk-$(VER_NAME) arch; \
+			ZKSU_VERSION=DrRootZygisk-$(VER_NAME) arch; \
 		$(MAKE) -C zygiskd BUILD_DIR=$(BUILD_DIR) BUILD_TYPE=$(BUILD_TYPE) \
 			ARCH=$$arch NDK_PATH=$(NDK_PATH) API_LEVEL=$(API_LEVEL) \
-			ZKSU_VERSION=FolkZygisk-$(VER_NAME) arch; \
+			ZKSU_VERSION=DrRootZygisk-$(VER_NAME) arch; \
 		out=$(STAGE_DIR)/$$arch; \
 		mkdir -p $$out/bin $$out/$$libdir $$out/licenses/CSOLoader $$out/licenses/PLTI; \
 		cp LICENSE NOTICE UPSTREAM.md $$out/; \

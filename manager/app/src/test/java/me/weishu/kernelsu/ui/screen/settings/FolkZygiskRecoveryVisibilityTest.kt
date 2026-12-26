@@ -1,28 +1,28 @@
 package me.weishu.kernelsu.ui.screen.settings
 
-import me.weishu.kernelsu.data.model.FolkZygiskStatus
+import me.weishu.kernelsu.data.model.DrRootZygiskStatus
 import org.json.JSONObject
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class FolkZygiskRecoveryVisibilityTest {
+class DrRootZygiskRecoveryVisibilityTest {
     @Test fun enabledBlockedStatusShowsRecovery() {
         val state = SettingsUiState(
             folkZygiskStatus = status(enabled = true, startupBlocked = true),
         )
-        assertTrue(showFolkZygiskRecovery(state))
+        assertTrue(showDrRootZygiskRecovery(state))
     }
 
     @Test fun healthyEnabledStatusDoesNotShowRecovery() {
         val state = SettingsUiState(
             folkZygiskStatus = status(enabled = true, startupBlocked = false),
         )
-        assertFalse(showFolkZygiskRecovery(state))
+        assertFalse(showDrRootZygiskRecovery(state))
     }
 
-    private fun status(enabled: Boolean, startupBlocked: Boolean): FolkZygiskStatus =
-        FolkZygiskStatus.fromJson(
+    private fun status(enabled: Boolean, startupBlocked: Boolean): DrRootZygiskStatus =
+        DrRootZygiskStatus.fromJson(
             JSONObject(
                 """
                 {

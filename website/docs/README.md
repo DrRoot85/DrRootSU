@@ -88,7 +88,7 @@ config:
           width: 26
           height: 26
           wrap: true
-        details: Folk Mount、FolkZygisk、NoMount 和 Sui 随包提供，由 ksud 管理，无需再安装一组上游模块。
+        details: Folk Mount、DrRootZygisk、NoMount 和 Sui 随包提供，由 ksud 管理，无需再安装一组上游模块。
         link: /builtin/
       - title: Zygisk 与 Sui
         icon:
@@ -97,8 +97,8 @@ config:
           width: 26
           height: 26
           wrap: true
-        details: FolkZygisk 提供 Zygisk 环境；Sui 为兼容 Shizuku API 的应用提供后端，也支持外部兼容提供者。
-        link: /builtin/folkzygisk/
+        details: DrRootZygisk 提供 Zygisk 环境；Sui 为兼容 Shizuku API 的应用提供后端，也支持外部兼容提供者。
+        link: /builtin/drroot_zygisk/
       - title: 内核功能
         icon:
           src: /icons/home/network.svg

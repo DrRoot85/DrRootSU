@@ -18,7 +18,7 @@ copyright:
 
 ::: warning "Built-in capabilities" is not the Built-In installation
 
-The word "built-in" here describes that the feature ships with FinaSU. It is not the same concept as the [Built-In kernel build option](/en/guide/install/built-in/) in the installation article. An LKM installation can also use Folk Mount, FolkZygisk, Sui, UTS View and Network Isolation.
+The word "built-in" here describes that the feature ships with FinaSU. It is not the same concept as the [Built-In kernel build option](/en/guide/install/built-in/) in the installation article. An LKM installation can also use Folk Mount, DrRootZygisk, Sui, UTS View and Network Isolation.
 
 :::
 
@@ -29,7 +29,7 @@ The word "built-in" here describes that the feature ships with FinaSU. It is not
 | Goal | Use | Check First | When It Takes Effect |
 | --- | --- | --- | --- |
 | Make Magisk-style modules appear in system paths | [Folk Mount](/en/builtin/folk-mount/) | Current mount mode, module directory | Usually next boot |
-| Run Zygisk modules | [FolkZygisk](/en/builtin/folkzygisk/) | Whether an external Zygisk provider already exists | Next boot |
+| Run Zygisk modules | [DrRootZygisk](/en/builtin/drroot_zygisk/) | Whether an external Zygisk provider already exists | Next boot |
 | Give apps that support the Shizuku API Root or Shell | [Sui](/en/builtin/sui/) | FinaSU driver, Zygisk backend, Sui payload | Usually a reboot after enabling |
 | Inject modules without creating traditional mount records | [NoMount](/en/builtin/nomount/) | VFS driver state, current KMI, mount mode | Injected at boot, rules can be changed while running |
 | Spoof `uname` information for selected apps | [UTS View](/en/builtin/uts-view/) | Kernel features, whether SUSFS has taken over | Newly started target processes |
@@ -41,12 +41,12 @@ The word "built-in" here describes that the feature ships with FinaSU. It is not
 
 ## How They Work Together
 
-These capabilities are not a linear feature list. Folk Mount and NoMount decide how module files are seen; FolkZygisk injects code into app processes; Sui then uses Zygisk to provide the Shizuku API backend. UTS View and Network Isolation depend directly on kernel features, while SUSFS depends on kernel source integration or a loaded SUSFS-LKM.
+These capabilities are not a linear feature list. Folk Mount and NoMount decide how module files are seen; DrRootZygisk injects code into app processes; Sui then uses Zygisk to provide the Shizuku API backend. UTS View and Network Isolation depend directly on kernel features, while SUSFS depends on kernel source integration or a loaded SUSFS-LKM.
 
 ```mermaid
 flowchart TD
     K["FinaSU kernel driver"] --> M["Folk Mount"]
-    K --> Z["FolkZygisk"]
+    K --> Z["DrRootZygisk"]
     K --> U["UTS View"]
     K --> N["Network Isolation"]
     K --> P["Path Hiding"]
@@ -64,15 +64,15 @@ flowchart TD
     O -. Takes over uname .-> U
 ```
 
-Solid lines in the diagram mean FinaSU provides or drives the capability directly; dashed lines mean an external provider. Sui can use the built-in FolkZygisk, and it can also use an external compatible Zygisk provider. The real difference with an external provider is that ==Sui can run, but FinaSU cannot verify its injection result==.
+Solid lines in the diagram mean FinaSU provides or drives the capability directly; dashed lines mean an external provider. Sui can use the built-in DrRootZygisk, and it can also use an external compatible Zygisk provider. The real difference with an external provider is that ==Sui can run, but FinaSU cannot verify its injection result==.
 
 ## Three Kinds of Capabilities, Do Not Mix Them Up
 
 ### Userspace Engines
 
-**Folk Mount, FolkZygisk and Sui** have their lifecycle managed by `ksud`, with configuration written to `/data/adb/ksu/`. Whether they actually run during a boot depends on that boot's record, not on the switch alone.
+**Folk Mount, DrRootZygisk and Sui** have their lifecycle managed by `ksud`, with configuration written to `/data/adb/ksu/`. Whether they actually run during a boot depends on that boot's record, not on the switch alone.
 
-- FolkZygisk may stand down at boot in favor of an external Zygisk provider.
+- DrRootZygisk may stand down at boot in favor of an external Zygisk provider.
 - Sui depends on a working Zygisk backend and is not a Zygisk provider itself.
 - The Folk Mount "provider for this boot" may fall back because the NoMount driver is unavailable or the previous boot was interrupted.
 
@@ -90,7 +90,7 @@ Solid lines in the diagram mean FinaSU provides or drives the capability directl
 
 ::: field Next Boot Configuration
 @type `Persistent setting`
-For example the Folk Mount mode, the FolkZygisk switch and the Sui enable intent. After being written to disk they still require restarting the relevant component or the device.
+For example the Folk Mount mode, the DrRootZygisk switch and the Sui enable intent. After being written to disk they still require restarting the relevant component or the device.
 :::
 
 ::: field This Boot State
@@ -130,7 +130,7 @@ The configuration page stores the desired state. External modules, boot protecti
 
 3. **Check whether a reboot is needed**
 
-   FolkZygisk, Sui and Folk Mount modes usually need a reboot to enter the new state. Network Isolation updates kernel rules after saving, but existing connections are not guaranteed to be cut.
+   DrRootZygisk, Sui and Folk Mount modes usually need a reboot to enter the new state. Network Isolation updates kernel rules after saving, but existing connections are not guaranteed to be cut.
 
 4. **Verify with the target app**
 
@@ -154,7 +154,7 @@ The configuration page stores the desired state. External modules, boot protecti
 | **Unsupported** | The current kernel lacks a feature or the driver does not respond | The Manager button is broken |
 | **Taken Over by an External Provider** | Another module or kernel feature is in charge | FinaSU's configuration must have been modified |
 
-Different features use different verification standards. For example FolkZygisk "Injected" requires the current boot, the corresponding ABI, the daemon and the Zygote process to all be confirmed; for Sui, an external provider state may only verify that the service exists, not the full injection chain.
+Different features use different verification standards. For example DrRootZygisk "Injected" requires the current boot, the corresponding ABI, the daemon and the Zygote process to all be confirmed; for Sui, an external provider state may only verify that the service exists, not the full injection chain.
 
 ## Data and Diagnostics
 
@@ -163,7 +163,7 @@ Different features use different verification standards. For example FolkZygisk 
 ├── mount_mode                  # Folk Mount next-boot mode
 ├── mount_runtime               # provider and result for this boot
 ├── mount_log                   # Folk Mount runtime log
-├── zygisk.json                 # FolkZygisk next-boot switch
+├── zygisk.json                 # DrRootZygisk next-boot switch
 ├── zygisk-boot.json            # boot protection and failure count
 ├── .zygisk/state.json          # current injection state
 ├── sui/                        # Sui state and daemon records
@@ -192,7 +192,7 @@ These files are for diagnostics, not manual configuration entry points. Editing 
 
 3. **Check protection and fallback**
 
-   FolkZygisk pauses attempts after three consecutive boot failures; Folk Mount falls back conservatively after an exception in the NoMount or Metamodule stage. Handle warnings first instead of triggering them again.
+   DrRootZygisk pauses attempts after three consecutive boot failures; Folk Mount falls back conservatively after an exception in the NoMount or Metamodule stage. Handle warnings first instead of triggering them again.
 
 4. **Verify with the target process**
 
@@ -219,7 +219,7 @@ These files are for diagnostics, not manual configuration entry points. Editing 
 | Capability | Key Content |
 | --- | --- |
 | [Folk Mount](/en/builtin/folk-mount/) | Five modes, module merging, Metamodule, NoMount fallback and runtime state |
-| [FolkZygisk](/en/builtin/folkzygisk/) | External provider priority, five injection states, three-boot protection and recovery |
+| [DrRootZygisk](/en/builtin/drroot_zygisk/) | External provider priority, five injection states, three-boot protection and recovery |
 | [Sui](/en/builtin/sui/) | Payload, boot lifecycle, Manager identity, permissions, background notifications and full troubleshooting |
 | [NoMount](/en/builtin/nomount/) | VFS driver, rule injection, exception UIDs, hot injection and fallback boundaries |
 | [UTS View](/en/builtin/uts-view/) | Six `uname` fields, global/selected scope, SUSFS takeover and observation log |
@@ -233,7 +233,7 @@ These files are for diagnostics, not manual configuration entry points. Editing 
 
 ### Why is the switch on but the feature has no effect?
 
-Check the dependency and this boot's state first. FolkZygisk, Sui and Folk Mount modes all need a new boot cycle; UTS View usually only affects newly started target processes; Network Isolation only blocks new connections.
+Check the dependency and this boot's state first. DrRootZygisk, Sui and Folk Mount modes all need a new boot cycle; UTS View usually only affects newly started target processes; Network Isolation only blocks new connections.
 
 ### Can several built-in capabilities be used at the same time?
 

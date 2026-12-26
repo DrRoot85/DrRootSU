@@ -1,6 +1,6 @@
 package me.weishu.kernelsu.ui.viewmodel
 
-import me.weishu.kernelsu.ui.screen.builtinzygisk.FolkZygiskStore
+import me.weishu.kernelsu.ui.screen.builtinzygisk.DrRootZygiskStore
 import me.weishu.kernelsu.ui.screen.builtinzygisk.Phase
 import android.content.Context
 import android.content.SharedPreferences
@@ -79,11 +79,11 @@ class HomeViewModel(
         prefs.registerOnSharedPreferenceChangeListener(patchUpdateListener)
         _uiState.update { it.copy(checkPatchUpdate = settingsRepo.checkPatchUpdate) }
         viewModelScope.launch {
-            FolkZygiskStore.state.collect { snapshot ->
+            DrRootZygiskStore.state.collect { snapshot ->
                 val panel = snapshot.panel
                 val provider = when {
                     panel == null -> null
-                    panel.providing -> ksuApp.getString(R.string.folkzygisk_builtin_active) + " · " + ksuApp.getString(panel.phase.title)
+                    panel.providing -> ksuApp.getString(R.string.drroot_zygisk_builtin_active) + " · " + ksuApp.getString(panel.phase.title)
                     panel.phase == Phase.External -> snapshot.status?.externalProviders?.firstOrNull()?.let { getModuleDisplayName(it) ?: it }
                     panel.phase == Phase.Disabled -> null
                     else -> ksuApp.getString(panel.phase.title)
@@ -215,7 +215,7 @@ class HomeViewModel(
         }
     }
 
-    fun refreshZygisk() { viewModelScope.launch { FolkZygiskStore.refresh() } }
+    fun refreshZygisk() { viewModelScope.launch { DrRootZygiskStore.refresh() } }
 
     fun installManagerUpdate() {
         val state = _uiState.value

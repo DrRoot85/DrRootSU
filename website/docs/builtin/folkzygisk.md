@@ -1,8 +1,8 @@
 ---
-title: FolkZygisk
+title: DrRootZygisk
 description: FinaSU 内置 Zygisk 引擎的选择、注入状态、启动保护与排错
 createTime: 2026/10/25 00:00:00
-permalink: /builtin/folkzygisk/
+permalink: /builtin/drroot_zygisk/
 copyright:
   creation: original
   license: CC-BY-4.0
@@ -10,15 +10,15 @@ copyright:
     name: LyraVoid
 ---
 
-# FolkZygisk
+# DrRootZygisk
 
 <Badge text="Zygisk 提供者" type="info" /> <Badge text="下次启动选择" type="warning" /> <Badge text="支持 32/64 位" type="tip" />
 
-==FolkZygisk 是 FinaSU 内置的 Zygisk 提供者==。它在启动阶段向 Zygote 注入 Zygisk 运行组件，使安装在模块目录中的 Zygisk 模块能够进入应用进程。它本身就是 Sui 可使用的后端之一，但 Sui 不是它唯一的使用者。
+==DrRootZygisk 是 FinaSU 内置的 Zygisk 提供者==。它在启动阶段向 Zygote 注入 Zygisk 运行组件，使安装在模块目录中的 Zygisk 模块能够进入应用进程。它本身就是 Sui 可使用的后端之一，但 Sui 不是它唯一的使用者。
 
 ::: important 开关不是“当前已注入”
 
-功能页的开关表示 **下一次启动是否尝试 FolkZygisk**。当前这次启动是否成功，要看“已注入、部分注入、正在启动、注入失败、未验证”等实际状态。
+功能页的开关表示 **下一次启动是否尝试 DrRootZygisk**。当前这次启动是否成功，要看“已注入、部分注入、正在启动、注入失败、未验证”等实际状态。
 
 :::
 
@@ -27,8 +27,8 @@ copyright:
 ```mermaid
 flowchart LR
     A["FinaSU 启动流程"] --> B{"存在外部 Zygisk 提供者?"}
-    B -->|是| C["FolkZygisk 让位"]
-    B -->|否| D["启动 FolkZygisk monitor"]
+    B -->|是| C["DrRootZygisk 让位"]
+    B -->|否| D["启动 DrRootZygisk monitor"]
     D --> E["按 ABI 启动守护进程"]
     E --> F["向 Zygote 注入"]
     F --> G["Zygisk 模块加载"]
@@ -37,10 +37,10 @@ flowchart LR
 
 Zygisk 模块和 Zygisk 提供者是两类东西：
 
-- **提供者**负责把运行组件注入 Zygote，例如 FolkZygisk 或外部兼容实现。
+- **提供者**负责把运行组件注入 Zygote，例如 DrRootZygisk 或外部兼容实现。
 - **模块**利用已经存在的 Zygisk 环境工作，例如特定框架或功能模块。
 
-模块是否需要 Zygisk、支持哪些 Android 版本、是否需要再次重启，应以模块自身说明为准。FolkZygisk 不会替模块修复不兼容的 API 或错误脚本。
+模块是否需要 Zygisk、支持哪些 Android 版本、是否需要再次重启，应以模块自身说明为准。DrRootZygisk 不会替模块修复不兼容的 API 或错误脚本。
 
 ## 启用与重启
 
@@ -48,7 +48,7 @@ Zygisk 模块和 Zygisk 提供者是两类东西：
 
 1. **确认引擎可用**
 
-   打开 **设置 → 功能 → FolkZygisk**。若显示引擎缺失或启动保护，先处理对应提示，不要连续开关。
+   打开 **设置 → 功能 → DrRootZygisk**。若显示引擎缺失或启动保护，先处理对应提示，不要连续开关。
 
 2. **检查外部提供者**
 
@@ -70,19 +70,19 @@ Zygisk 模块和 Zygisk 提供者是两类东西：
 
 ::: tip Sui 用户注意
 
-FinaSU 驱动可用、FolkZygisk 开关开启，并不自动等于 Sui 可用。还要确认本次启动确实有 Zygisk 提供者工作，然后检查 Sui 自身的服务状态。
+FinaSU 驱动可用、DrRootZygisk 开关开启，并不自动等于 Sui 可用。还要确认本次启动确实有 Zygisk 提供者工作，然后检查 Sui 自身的服务状态。
 
 :::
 
-## FolkZygisk 面板
+## DrRootZygisk 面板
 
-打开 **设置 → 功能 → FolkZygisk** 查看本次启动的注入状态、下次开机的设置和将加载的模块。只有部分应用受影响时，可在这里分别检查 32 位和 64 位的注入与守护进程状态。
+打开 **设置 → 功能 → DrRootZygisk** 查看本次启动的注入状态、下次开机的设置和将加载的模块。只有部分应用受影响时，可在这里分别检查 32 位和 64 位的注入与守护进程状态。
 
 如果提示引擎与内置资源不一致，可按面板提示重装。反馈注入问题时，可以从面板复制或导出诊断信息。
 
 ## 外部 Zygisk 提供者
 
-FolkZygisk 在启动时扫描模块安装目录和待更新目录。发现被识别为提供者的活动外部模块时，==内置引擎会主动让位==，以免两个实现同时注入 Zygote。只有使用 Zygisk API 的普通模块不会被误当成提供者。
+DrRootZygisk 在启动时扫描模块安装目录和待更新目录。发现被识别为提供者的活动外部模块时，==内置引擎会主动让位==，以免两个实现同时注入 Zygote。只有使用 Zygisk API 的普通模块不会被误当成提供者。
 
 这次让位不会修改外部模块，也不会消耗内置引擎的失败次数。移除或禁用外部提供者后，下一次启动可以恢复内置引擎。
 
@@ -90,10 +90,10 @@ FolkZygisk 在启动时扫描模块安装目录和待更新目录。发现被识
 
 | 方面 | 行为 |
 | --- | --- |
-| 当前启动 | 外部提供者在启动阶段优先；内置 FolkZygisk 不启动注入 |
+| 当前启动 | 外部提供者在启动阶段优先；内置 DrRootZygisk 不启动注入 |
 | Sui | 外部兼容提供者可以作为 Sui 后端，Sui 能运行 |
 | 注入验证 | FinaSU 无法验证外部提供者的完整注入结果 |
-| 模块管理 | FolkZygisk 不会替你更新、禁用或修复外部提供者 |
+| 模块管理 | DrRootZygisk 不会替你更新、禁用或修复外部提供者 |
 | 恢复内置 | 移除或禁用外部提供者后，下一次启动重新选择 |
 
 :::
@@ -106,7 +106,7 @@ FolkZygisk 在启动时扫描模块安装目录和待更新目录。发现被识
 
 ## 五种当前注入状态
 
-FolkZygisk 不把“进程存在”直接当成注入成功。它会核对运行状态、ABI、守护进程和对应 Zygote 进程是否仍属于当前启动。
+DrRootZygisk 不把“进程存在”直接当成注入成功。它会核对运行状态、ABI、守护进程和对应 Zygote 进程是否仍属于当前启动。
 
 :::: field-group
 
@@ -147,7 +147,7 @@ monitor 未就绪、tracing 状态异常，或受支持 ABI 的守护进程没�
 
 ## 启动保护
 
-FolkZygisk 会为每次启动尝试写入保护记录。连续三次失败后，启动保护会锁存，后续启动不再自动尝试，以免设备反复进入同一条失败路径。
+DrRootZygisk 会为每次启动尝试写入保护记录。连续三次失败后，启动保护会锁存，后续启动不再自动尝试，以免设备反复进入同一条失败路径。
 
 ::: timeline 一次触发启动保护的过程
 
@@ -183,14 +183,14 @@ FolkZygisk 会为每次启动尝试写入保护记录。连续三次失败后，
 
 检测到安全模式或 Magisk 时，启动阶段会跳过内置 Zygisk 注入。这是为了避免把另一套 Root 环境的启动流程与 FinaSU 叠加。
 
-如果同时存在 Magisk 与 FinaSU，不要把 FolkZygisk 状态当作唯一的 Root 或模块诊断入口。先处理两套 Root 的共存关系。
+如果同时存在 Magisk 与 FinaSU，不要把 DrRootZygisk 状态当作唯一的 Root 或模块诊断入口。先处理两套 Root 的共存关系。
 
 ## 模块与兼容性
 
 Zygisk 模块仍然属于普通模块系统。模块文件在 `/data/adb/modules/`，是否带有 Zygisk 入口由模块自己决定。
 
 - 安装模块本身不会自动修复缺失的 Zygisk 提供者。
-- 外部提供者优先时，FolkZygisk 的注入状态不代表外部实现的状态。
+- 外部提供者优先时，DrRootZygisk 的注入状态不代表外部实现的状态。
 - 某些模块只支持单一 ABI、特定 Android 版本或特定 Zygisk API。
 - LSPosed 一类框架通常依赖可用的 Zygisk 提供者，但它不是提供者本身。
 
@@ -238,7 +238,7 @@ Zygisk 模块仍然属于普通模块系统。模块文件在 `/data/adb/modules
 
 使用页面中的恢复操作。它只为下一次启动重新准备条件，当前启动不会热启动注入。
 
-### 卸载外部提供者后什么时候恢复内置 FolkZygisk
+### 卸载外部提供者后什么时候恢复内置 DrRootZygisk
 
 下一次启动。提供者选择发生在启动阶段，当前运行中的 Zygote 不会被热切换。
 
@@ -246,14 +246,14 @@ Zygisk 模块仍然属于普通模块系统。模块文件在 `/data/adb/modules
 
 ## 配置与诊断位置
 
-```file-tree title="FolkZygisk 相关位置"
+```file-tree title="DrRootZygisk 相关位置"
 /data/adb/ksu
 ├── zygisk.json                 # 下次启动开关
 ├── zygisk-boot.json            # 启动保护、失败次数和最近问题
 ├── .zygisk/
 │   └── state.json              # 本次启动 monitor、ABI 与注入状态
 └── bin/
-    └── folkzygisk/             # 内置引擎文件
+    └── drroot_zygisk/             # 内置引擎文件
 ```
 
 `state.json` 只有在 boot ID、monitor PID 和进程启动时间都匹配当前系统时才会被当作有效运行记录。复制旧文件不会制造一次成功的注入。
@@ -263,7 +263,7 @@ Zygisk 模块仍然属于普通模块系统。模块文件在 `/data/adb/modules
 @tab 管理器
 
 ```text
-设置 → 功能 → FolkZygisk
+设置 → 功能 → DrRootZygisk
 查看状态摘要、外部提供者、启动保护和失败详情
 ```
 
@@ -282,5 +282,5 @@ Zygisk 模块仍然属于普通模块系统。模块文件在 `/data/adb/modules
 - 只保留一个活动的 Zygisk 提供者。
 - 修改提供者或模块后完整重启一次。
 - 连续失败时先读失败代码，不要靠第四次、第五次重启碰运气。
-- 不把“Sui 能启动”当作 FolkZygisk 注入一定健康的证明。
+- 不把“Sui 能启动”当作 DrRootZygisk 注入一定健康的证明。
 - 外部提供者的日志与兼容性由外部实现负责，FinaSU 只能报告它检测到的事实。

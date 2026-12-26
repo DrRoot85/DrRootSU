@@ -52,7 +52,7 @@ void perform_ptrace_message_clear() {
   }
 
   /* INFO: Randomize args so that userspace apps can't trigger it to
-             detect ReZygisk (even more easily). */
+             detect DrRootZygisk (even more easily). */
   uint32_t args[4] = { 0 };
   if (read(rnd_fd, &args, sizeof(args)) != sizeof(args)) {
     PLOGE("read /dev/urandom");

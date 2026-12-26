@@ -15,9 +15,9 @@ copyright:
 
 The Features page lists the built-in engines driven by `ksud` in one place. Each capability has its own state and availability conditions. For entries, dependencies and the full documentation, start from the [Built-in Capabilities Overview](/en/builtin/).
 
-## FolkZygisk
+## DrRootZygisk
 
-Views the engine switch, the external provider, modules and recent boot diagnostics. Enabling it and updating the engine usually need a reboot. See [FolkZygisk](/en/builtin/folkzygisk/).
+Views the engine switch, the external provider, modules and recent boot diagnostics. Enabling it and updating the engine usually need a reboot. See [DrRootZygisk](/en/builtin/drroot_zygisk/).
 
 ## Sui
 

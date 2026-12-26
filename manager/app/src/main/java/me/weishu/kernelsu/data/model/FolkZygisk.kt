@@ -3,7 +3,7 @@ package me.weishu.kernelsu.data.model
 import org.json.JSONObject
 
 /** Current injection and next-boot selection are deliberately separate. */
-data class FolkZygiskStatus(
+data class DrRootZygiskStatus(
     val enabled: Boolean,
     val engineAvailable: Boolean,
     val enableBlockers: List<String>,
@@ -20,7 +20,7 @@ data class FolkZygiskStatus(
     val matchesAssets: Boolean? = null,
     val canInstall: Boolean = false,
     val pendingRestart: Boolean = false,
-    val modules: List<FolkZygiskModule> = emptyList(),
+    val modules: List<DrRootZygiskModule> = emptyList(),
 ) {
     /**
      * Whether anything is actually injecting through Zygisk, the same test the home card uses to
@@ -33,14 +33,14 @@ data class FolkZygiskStatus(
     companion object {
         private val INJECTING_STATES = setOf("injected", "partial", "starting")
 
-        fun fromJson(json: JSONObject): FolkZygiskStatus {
-            check(json.get("schema_version") == 1) { "Unsupported FolkZygisk schema" }
+        fun fromJson(json: JSONObject): DrRootZygiskStatus {
+            check(json.get("schema_version") == 1) { "Unsupported DrRootZygisk schema" }
             fun boolean(key: String): Boolean = json.get(key) as? Boolean
-                ?: error("Invalid FolkZygisk $key")
+                ?: error("Invalid DrRootZygisk $key")
             fun strings(key: String): List<String> {
                 val array = json.getJSONArray(key)
                 return List(array.length()) { index ->
-                    array.get(index) as? String ?: error("Invalid FolkZygisk $key")
+                    array.get(index) as? String ?: error("Invalid DrRootZygisk $key")
                 }
             }
             fun nullableString(key: String): String? {
@@ -48,14 +48,14 @@ data class FolkZygiskStatus(
                 return (json.get(key) as? String)?.takeIf(String::isNotBlank)
             }
             val state = json.get("injection_state") as? String
-                ?: error("Invalid FolkZygisk injection_state")
+                ?: error("Invalid DrRootZygisk injection_state")
             check(state in setOf("unverified", "failed", "starting", "injected", "partial")) {
-                "Unknown FolkZygisk injection_state"
+                "Unknown DrRootZygisk injection_state"
             }
             val failures = json.get("startup_failures")
-            check(failures is Int || failures is Long) { "Invalid FolkZygisk startup_failures" }
+            check(failures is Int || failures is Long) { "Invalid DrRootZygisk startup_failures" }
             val count = (failures as Number).toLong()
-            check(count in 0..4294967295L) { "Invalid FolkZygisk startup_failures" }
+            check(count in 0..4294967295L) { "Invalid DrRootZygisk startup_failures" }
             val runtime = if (json.isNull("runtime")) null else {
                 val abis = json.getJSONObject("runtime").getJSONObject("abis")
                 RuntimeStatus(listOf("64", "32").associateWith { bits ->
@@ -66,7 +66,7 @@ data class FolkZygiskStatus(
                 })
             }
             val engine = if (json.isNull("engine")) null else json.getJSONObject("engine")
-            return FolkZygiskStatus(
+            return DrRootZygiskStatus(
                 enabled = boolean("enabled"),
                 engineAvailable = boolean("engine_available"),
                 enableBlockers = strings("enable_blockers"),
@@ -84,7 +84,7 @@ data class FolkZygiskStatus(
                         val module = array.getJSONObject(index)
                         val abis = module.getJSONArray("abis")
                         val id = module.getString("id")
-                        FolkZygiskModule(id, module.optString("name").ifBlank { id },
+                        DrRootZygiskModule(id, module.optString("name").ifBlank { id },
                             List(abis.length()) { abis.getString(it) })
                     }
                 }.orEmpty(),
@@ -97,7 +97,7 @@ data class FolkZygiskStatus(
     }
 }
 
-data class FolkZygiskModule(val id: String, val name: String, val abis: List<String>)
+data class DrRootZygiskModule(val id: String, val name: String, val abis: List<String>)
 
 data class RuntimeStatus(val abis: Map<String, AbiStatus>)
 data class AbiStatus(val supported: Boolean, val injected: Boolean, val daemonRunning: Boolean,

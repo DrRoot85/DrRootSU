@@ -947,7 +947,7 @@ fun FunctionCategoryContent(uiState: SettingsUiState, actions: SettingsScreenAct
             modifier = GroupModifier,
             content = listOf(
                 {
-                    FolkZygiskStatusItem(uiState, actions)
+                    DrRootZygiskStatusItem(uiState, actions)
                 },
                 {
                     SuiStatusItem(uiState, actions)

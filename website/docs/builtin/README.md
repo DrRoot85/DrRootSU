@@ -18,7 +18,7 @@ copyright:
 
 ::: warning “内置能力”不等于 Built-In 安装方案
 
-这里的“内置”描述的是功能随 FinaSU 提供。它与安装文章中的 [Built-In 内核构建方案](/guide/install/built-in/) 不是同一个概念。LKM 安装同样可以使用 Folk Mount、FolkZygisk、Sui、UTS View 和网络隔离。
+这里的“内置”描述的是功能随 FinaSU 提供。它与安装文章中的 [Built-In 内核构建方案](/guide/install/built-in/) 不是同一个概念。LKM 安装同样可以使用 Folk Mount、DrRootZygisk、Sui、UTS View 和网络隔离。
 
 :::
 
@@ -29,7 +29,7 @@ copyright:
 | 我想解决的问题 | 使用 | 先检查什么 | 生效时机 |
 | --- | --- | --- | --- |
 | 让 Magisk 风格模块出现在系统路径中 | [Folk Mount](/builtin/folk-mount/) | 当前挂载模式、模块目录 | 通常下次启动 |
-| 运行 Zygisk 模块 | [FolkZygisk](/builtin/folkzygisk/) | 是否已有外部 Zygisk 提供者 | 下次启动 |
+| 运行 Zygisk 模块 | [DrRootZygisk](/builtin/drroot_zygisk/) | 是否已有外部 Zygisk 提供者 | 下次启动 |
 | 给兼容 Shizuku API 的应用提供 Root 或 Shell | [Sui](/builtin/sui/) | FinaSU 驱动、Zygisk 后端、Sui 载荷 | 启用后通常重启 |
 | 不建立传统挂载记录就注入模块 | [NoMount](/builtin/nomount/) | VFS 驱动状态、当前 KMI、挂载模式 | 启动注入，规则可热操作 |
 | 给选定应用伪装 `uname` 信息 | [UTS View](/builtin/uts-view/) | 内核特性、SUSFS 是否接管 | 新启动的目标进程 |
@@ -41,12 +41,12 @@ copyright:
 
 ## 它们如何协作
 
-这些能力不是一条线性的功能列表。Folk Mount 与 NoMount 解决模块文件怎样被看到；FolkZygisk 向应用进程注入代码；Sui 再借助 Zygisk 提供 Shizuku API 后端。UTS View 和网络隔离直接依赖内核特性，SUSFS 则取决于内核源码集成或已加载的 SUSFS-LKM。
+这些能力不是一条线性的功能列表。Folk Mount 与 NoMount 解决模块文件怎样被看到；DrRootZygisk 向应用进程注入代码；Sui 再借助 Zygisk 提供 Shizuku API 后端。UTS View 和网络隔离直接依赖内核特性，SUSFS 则取决于内核源码集成或已加载的 SUSFS-LKM。
 
 ```mermaid
 flowchart TD
     K["FinaSU 内核驱动"] --> M["Folk Mount"]
-    K --> Z["FolkZygisk"]
+    K --> Z["DrRootZygisk"]
     K --> U["UTS View"]
     K --> N["网络隔离"]
     K --> P["指定路径隐藏"]
@@ -64,15 +64,15 @@ flowchart TD
     O -. 接管 uname .-> U
 ```
 
-图中实线表示由 FinaSU 直接提供或驱动；虚线表示外部提供者。Sui 可以使用内置 FolkZygisk，也可以使用外部兼容的 Zygisk 提供者。外部提供者的实际差异是：==Sui 可以运行，但 FinaSU 无法验证其注入结果==。
+图中实线表示由 FinaSU 直接提供或驱动；虚线表示外部提供者。Sui 可以使用内置 DrRootZygisk，也可以使用外部兼容的 Zygisk 提供者。外部提供者的实际差异是：==Sui 可以运行，但 FinaSU 无法验证其注入结果==。
 
 ## 三类能力，不要混在一起
 
 ### 用户态引擎
 
-**Folk Mount、FolkZygisk、Sui** 由 `ksud` 管理生命周期，配置写入 `/data/adb/ksu/`。启动阶段是否真正运行，要看本次启动记录，而不是只看开关。
+**Folk Mount、DrRootZygisk、Sui** 由 `ksud` 管理生命周期，配置写入 `/data/adb/ksu/`。启动阶段是否真正运行，要看本次启动记录，而不是只看开关。
 
-- FolkZygisk 可能在启动时让位给外部 Zygisk 提供者。
+- DrRootZygisk 可能在启动时让位给外部 Zygisk 提供者。
 - Sui 依赖可用的 Zygisk 后端，自身不是 Zygisk 提供者。
 - Folk Mount 的“本次启动提供者”可能因 NoMount 驱动不可用或上次启动中断而回退。
 
@@ -90,7 +90,7 @@ flowchart TD
 
 ::: field 下次启动配置
 @type `持久设置`
-例如 Folk Mount 模式、FolkZygisk 开关和 Sui 启用意图。写入磁盘后仍然需要重新启动相关组件或设备。
+例如 Folk Mount 模式、DrRootZygisk 开关和 Sui 启用意图。写入磁盘后仍然需要重新启动相关组件或设备。
 :::
 
 ::: field 本次启动状态
@@ -130,7 +130,7 @@ UTS View 主要影响之后启动、且仍使用初始 UTS namespace 的进程�
 
 3. **检查是否需要重启**
 
-   FolkZygisk、Sui 以及 Folk Mount 模式通常需要重启才进入新状态。网络隔离保存后更新内核规则，但已有连接不保证中断。
+   DrRootZygisk、Sui 以及 Folk Mount 模式通常需要重启才进入新状态。网络隔离保存后更新内核规则，但已有连接不保证中断。
 
 4. **用目标应用验证**
 
@@ -154,7 +154,7 @@ UTS View 主要影响之后启动、且仍使用初始 UTS namespace 的进程�
 | **不可用 / Unsupported** | 当前内核缺少特性或驱动没有响应 | 管理器按钮损坏 |
 | **由外部提供者接管** | 另一个模块或内核功能正在负责 | FinaSU 的配置一定被修改 |
 
-不同功能的检查标准不同。例如 FolkZygisk 的“已注入”要求当前启动、对应 ABI、守护进程和 Zygote 进程都得到确认；Sui 的外部提供者状态则可能只能验证服务存在，不能验证完整注入链。
+不同功能的检查标准不同。例如 DrRootZygisk 的“已注入”要求当前启动、对应 ABI、守护进程和 Zygote 进程都得到确认；Sui 的外部提供者状态则可能只能验证服务存在，不能验证完整注入链。
 
 ## 数据与诊断
 
@@ -163,7 +163,7 @@ UTS View 主要影响之后启动、且仍使用初始 UTS namespace 的进程�
 ├── mount_mode                  # Folk Mount 下次启动模式
 ├── mount_runtime               # 本次启动提供者与结果
 ├── mount_log                   # Folk Mount 运行日志
-├── zygisk.json                 # FolkZygisk 下次启动开关
+├── zygisk.json                 # DrRootZygisk 下次启动开关
 ├── zygisk-boot.json            # 启动保护与失败计数
 ├── .zygisk/state.json          # 当前注入状态
 ├── sui/                        # Sui 状态与守护进程记录
@@ -192,7 +192,7 @@ UTS View 主要影响之后启动、且仍使用初始 UTS namespace 的进程�
 
 3. **看保护与回退**
 
-   FolkZygisk 连续三次启动失败会暂停尝试；Folk Mount 在 NoMount 或元模块阶段异常后会保守回退。先处理警告，不要重复触发。
+   DrRootZygisk 连续三次启动失败会暂停尝试；Folk Mount 在 NoMount 或元模块阶段异常后会保守回退。先处理警告，不要重复触发。
 
 4. **用目标进程验证**
 
@@ -219,7 +219,7 @@ UTS View 主要影响之后启动、且仍使用初始 UTS namespace 的进程�
 | 能力 | 核心内容 |
 | --- | --- |
 | [Folk Mount](/builtin/folk-mount/) | 五种模式、模块合并、元模块、NoMount 回退与运行状态 |
-| [FolkZygisk](/builtin/folkzygisk/) | 外部提供者优先级、五种注入状态、三次启动保护与恢复 |
+| [DrRootZygisk](/builtin/drroot_zygisk/) | 外部提供者优先级、五种注入状态、三次启动保护与恢复 |
 | [Sui](/builtin/sui/) | 载荷、启动生命周期、管理器身份、权限、后台通知与完整排错 |
 | [NoMount](/builtin/nomount/) | VFS 驱动、规则注入、例外 UID、热注入与回退边界 |
 | [UTS View](/builtin/uts-view/) | 六项 `uname` 字段、全局/选定范围、SUSFS 接管与观察日志 |
@@ -233,7 +233,7 @@ UTS View 主要影响之后启动、且仍使用初始 UTS namespace 的进程�
 
 ### 为什么开关开了，功能却没生效？
 
-先检查依赖和本次启动状态。FolkZygisk、Sui、Folk Mount 模式都需要新启动周期；UTS View 通常只影响新启动的目标进程；网络隔离只阻止新的连接。
+先检查依赖和本次启动状态。DrRootZygisk、Sui、Folk Mount 模式都需要新启动周期；UTS View 通常只影响新启动的目标进程；网络隔离只阻止新的连接。
 
 ### 多个内置能力可以同时使用吗？
 

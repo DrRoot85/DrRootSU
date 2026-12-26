@@ -1,14 +1,14 @@
-# FolkZygisk upstream provenance
+# DrRootZygisk upstream provenance
 
-FolkZygisk is FinaSU's built-in adaptation of ReZygisk. Upstream source and
+DrRootZygisk is FinaSU's built-in adaptation of DrRootZygisk. Upstream source and
 contributor notices are retained; this directory does not contain Zygisk Next.
 
 External provider recognition uses module IDs, not display names. Zygisk Next,
-NeoZygisk and NyaZygisk share `zygisksu`; ReZygisk uses `rezygisk`, OnyxZygisk
+NeoZygisk and NyaZygisk share `zygisksu`; DrRootZygisk uses `drroot_zygisk`, OnyxZygisk
 uses `onyxzygisk`, and YukiZygisk uses
 `yukizygisk` ([module.prop](https://github.com/Rouyashiki/YukiZygisk/blob/main/module/module.prop)).
-BreZygisk builds under ReZygisk's `rezygisk` ID and also recognises its legacy
-`brezygisk` module directory
+BreZygisk builds under DrRootZygisk's `drroot_zygisk` ID and also recognises its legacy
+`bdrroot_zygisk` module directory
 ([customize.sh](https://github.com/rrr333nnn333/BreZygisk/blob/main/module/src/customize.sh)).
 NyaZygisk's ID is declared in
 https://github.com/HSSkyBoy/NyaZygisk/blob/master/build.gradle.kts. No NyaZygisk
@@ -16,7 +16,7 @@ code is imported by this integration.
 
 ## Pinned sources
 
-- ReZygisk: https://github.com/PerformanC/ReZygisk
+- DrRootZygisk: https://github.com/Dr-TSNG/ZygiskNext
   commit `d85664854a109e74d15e39d61fa71aca870b832c`.
   Imported loader, zygiskd, common.mk, LICENSE and NOTICE.
 - CSOLoader: https://github.com/ThePedroo/CSOLoader
@@ -33,7 +33,7 @@ No copyright notices have been replaced with FinaSU attribution.
 
 ## Retained license terms
 
-ReZygisk's LICENSE here is still the old GPLv3 text, while NOTICE says
+DrRootZygisk's LICENSE here is still the old GPLv3 text, while NOTICE says
 AGPLv3-or-later. Upstream fixed that in `61581dd`, but this tree doesn't
 include that change yet. CSOLoader is AGPLv3, so don't describe the combined
 engine as GPL-only. Keep both license texts and the original notices; binary
@@ -48,7 +48,7 @@ instructions. FinaSU modifications below date from 2026-10-11, last updated
 - Native build output is kept separate from ksud embedded assets until boot
   integration, safe-mode handling and runtime acknowledgement are ready.
 
-- Centralized built-in engine paths in include/folkzygisk_paths.h and moved
+- Centralized built-in engine paths in include/drroot_zygisk_paths.h and moved
   sockets/state to /data/adb/ksu/.zygisk. Daemon/tracer launch paths are absolute.
 - Removed module.prop rewriting. The monitor atomically publishes mode-0600
   schema-v1 state.json with boot ID, monitor PID/start ticks, readiness and
@@ -75,7 +75,7 @@ built-in SELinux policy. Socket binding removes the stale socket under that lock
 ## Native build
 
 ```sh
-make -C userspace/folkzygisk BUILD_TYPE=release ARCHS=arm64-v8a \
+make -C userspace/drroot_zygisk BUILD_TYPE=release ARCHS=arm64-v8a \
   NDK_PATH="$ANDROID_HOME/ndk/29.0.14206865"
 ```
 
@@ -90,7 +90,7 @@ x86_64/x86 for x86_64. It preserves the notices and refuses existing destination
 No RISC-V engine exists; never package a different architecture as a substitute.
 
 ```sh
-python3 userspace/folkzygisk/package.py \
+python3 userspace/drroot_zygisk/package.py \
   --stage /path/to/build/stage/release \
   --target aarch64 --assets userspace/ksud/bin/aarch64
 ```
@@ -103,8 +103,8 @@ a live engine. The Manager installs a missing engine before enabling it.
 ## Explicit engine installation
 
 `ksud zygisk install-engine` installs a complete embedded ABI pair and license
-texts into immutable SHA-256-addressed folkzygisk-versions directories. It
-checks existing contents and atomically switches the folkzygisk symlink only
+texts into immutable SHA-256-addressed drroot_zygisk-versions directories. It
+checks existing contents and atomically switches the drroot_zygisk symlink only
 after installation and SELinux labeling. Older versions are retained; there is
 no automatic garbage collection or legacy-directory replacement. Installation
 is refused while a validated monitor is alive or startup was attempted this
@@ -115,8 +115,8 @@ not change provider selection or launch injection.
 
 Provider recognition drives the display and the built-in engine's boot
 step-aside: the Manager names a known external implementation (`zygisksu`,
-`zygisknext`, `rezygisk`, `neozygisk`, `shirokozygisk`, `onyxzygisk`,
-`yukizygisk`, `brezygisk`) in the home row and the FolkZygisk settings summary,
+`zygisknext`, `drroot_zygisk`, `neozygisk`, `shirokozygisk`, `onyxzygisk`,
+`yukizygisk`, `bdrroot_zygisk`) in the home row and the DrRootZygisk settings summary,
 and `post_fs_data` lets it win.
 Recognition never blocks installation, activation or uninstallation of any
 module. Module operations run the same commands as upstream KernelSU and take no

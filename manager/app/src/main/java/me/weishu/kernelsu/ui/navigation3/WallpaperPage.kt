@@ -36,7 +36,7 @@ private val NavKey.wallpaperPage: Int?
         Route.NetIsolate,
         Route.PathHide,
         Route.Nomount,
-        Route.FolkZygisk,
+        Route.DrRootZygisk,
         Route.UmountPaths,
         Route.SuiPermissions,
         Route.NomountExclusions,

@@ -953,7 +953,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             id = "function.folk_zygisk",
             titleRes = R.string.settings_folk_zygisk,
             icon = Icons.Filled.Code,
-            aliases = listOf("folkzygisk", "zygisk", "injection"),
+            aliases = listOf("drroot_zygisk", "zygisk", "injection"),
         )
     )
     add(

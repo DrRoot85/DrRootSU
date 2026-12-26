@@ -30,12 +30,12 @@ fn mode(name: &str) -> u32 {
 }
 
 pub fn asset_version(files: &[(String, Vec<u8>)]) -> Result<String> {
-    ensure!(files.len() == FILES.len(), "Incomplete FolkZygisk assets");
+    ensure!(files.len() == FILES.len(), "Incomplete DrRootZygisk assets");
     let mut identity = Vec::new();
     for (expected, (name, bytes)) in FILES.iter().zip(files) {
         ensure!(
             name == expected && !bytes.is_empty(),
-            "Invalid FolkZygisk asset: {name}"
+            "Invalid DrRootZygisk asset: {name}"
         );
         identity.extend_from_slice(name.as_bytes());
         identity.push(0);
@@ -46,20 +46,20 @@ pub fn asset_version(files: &[(String, Vec<u8>)]) -> Result<String> {
 }
 
 pub fn installed_version(parent: &Path) -> Result<Option<String>> {
-    let current = parent.join("folkzygisk");
+    let current = parent.join("drroot_zygisk");
     let target = match fs::read_link(&current) {
         Ok(target) => target,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error.into()),
     };
     ensure!(
-        target.parent() == Some(Path::new("folkzygisk-versions")),
-        "Unsafe FolkZygisk engine link"
+        target.parent() == Some(Path::new("drroot_zygisk-versions")),
+        "Unsafe DrRootZygisk engine link"
     );
     let version = target
         .file_name()
         .and_then(|name| name.to_str())
-        .context("Invalid FolkZygisk engine version")?;
+        .context("Invalid DrRootZygisk engine version")?;
     Ok(Some(version.to_owned()))
 }
 
@@ -70,16 +70,16 @@ pub fn install(
 ) -> Result<String> {
     let version = asset_version(files)?;
     fs::create_dir_all(parent)?;
-    let current = parent.join("folkzygisk");
+    let current = parent.join("drroot_zygisk");
     match fs::symlink_metadata(&current) {
         Ok(metadata) => ensure!(
             metadata.file_type().is_symlink(),
-            "Refusing to replace legacy FolkZygisk directory"
+            "Refusing to replace legacy DrRootZygisk directory"
         ),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => return Err(error.into()),
     }
-    let versions = parent.join("folkzygisk-versions");
+    let versions = parent.join("drroot_zygisk-versions");
     fs::create_dir_all(&versions)?;
     ensure!(
         fs::symlink_metadata(&versions)?.is_dir(),
@@ -131,7 +131,7 @@ pub fn install(
     // Publish only after every file is complete. Old versions remain untouched.
     let staging = tempfile::tempdir_in(parent)?;
     let link = staging.path().join("current");
-    symlink(Path::new("folkzygisk-versions").join(&version), &link)?;
+    symlink(Path::new("drroot_zygisk-versions").join(&version), &link)?;
     fs::rename(link, current)?;
     File::open(parent)?.sync_all()?;
     Ok(version)
@@ -159,19 +159,19 @@ mod tests {
         assert_ne!(first, second);
         assert_eq!(installed_version(dir.path())?, Some(second));
         assert_eq!(
-            fs::read(dir.path().join("folkzygisk/bin/zygiskd64"))?,
+            fs::read(dir.path().join("drroot_zygisk/bin/zygiskd64"))?,
             vec![2]
         );
         assert_eq!(
             fs::read(
                 dir.path()
-                    .join("folkzygisk-versions")
+                    .join("drroot_zygisk-versions")
                     .join(&first)
                     .join("bin/zygiskd64")
             )?,
             vec![1]
         );
-        fs::write(dir.path().join("folkzygisk/bin/zygiskd64"), [3])?;
+        fs::write(dir.path().join("drroot_zygisk/bin/zygiskd64"), [3])?;
         assert!(install(dir.path(), &assets(2), |_| Ok(())).is_err());
         Ok(())
     }
@@ -180,10 +180,10 @@ mod tests {
     fn incomplete_assets_and_legacy_directory_do_not_publish() -> Result<()> {
         let dir = tempfile::tempdir()?;
         assert!(install(dir.path(), &[], |_| Ok(())).is_err());
-        assert!(!dir.path().join("folkzygisk").exists());
-        fs::create_dir(dir.path().join("folkzygisk"))?;
+        assert!(!dir.path().join("drroot_zygisk").exists());
+        fs::create_dir(dir.path().join("drroot_zygisk"))?;
         assert!(install(dir.path(), &assets(1), |_| Ok(())).is_err());
-        assert!(dir.path().join("folkzygisk").is_dir());
+        assert!(dir.path().join("drroot_zygisk").is_dir());
         Ok(())
     }
 
@@ -193,8 +193,8 @@ mod tests {
         let first = install(dir.path(), &assets(1), |_| Ok(()))?;
         assert!(install(dir.path(), &assets(2), |_| anyhow::bail!("label failure")).is_err());
         assert_eq!(
-            fs::read_link(dir.path().join("folkzygisk"))?,
-            Path::new("folkzygisk-versions").join(first)
+            fs::read_link(dir.path().join("drroot_zygisk"))?,
+            Path::new("drroot_zygisk-versions").join(first)
         );
         Ok(())
     }

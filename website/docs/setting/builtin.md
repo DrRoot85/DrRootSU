@@ -15,9 +15,9 @@ copyright:
 
 功能页集中显示由 `ksud` 驱动的内置引擎。每项能力都有独立状态和可用条件。入口、依赖关系和完整说明请从 [内置能力总览](/builtin/) 开始。
 
-## FolkZygisk
+## DrRootZygisk
 
-查看引擎开关、外部提供者、模块与最近启动诊断。启用和引擎更新通常需要重启。详见 [FolkZygisk](/builtin/folkzygisk/)。
+查看引擎开关、外部提供者、模块与最近启动诊断。启用和引擎更新通常需要重启。详见 [DrRootZygisk](/builtin/drroot_zygisk/)。
 
 ## Sui
 

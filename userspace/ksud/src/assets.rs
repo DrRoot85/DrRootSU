@@ -18,7 +18,7 @@ mod android {
             if file == "ksuinit"
                 || file == "waitsys"
                 || file.ends_with(".ko")
-                || file.starts_with("folkzygisk/")
+                || file.starts_with("drroot_zygisk/")
                 || file.starts_with("sui/")
             {
                 // don't extract internal executables and kernel modules

@@ -1,8 +1,8 @@
 ---
-title: FolkZygisk
+title: DrRootZygisk
 description: Selection, injection state, boot protection and troubleshooting for the built-in FinaSU Zygisk engine
 createTime: 2026/10/25 00:00:00
-permalink: /en/builtin/folkzygisk/
+permalink: /en/builtin/drroot_zygisk/
 copyright:
   creation: original
   license: CC-BY-4.0
@@ -10,15 +10,15 @@ copyright:
     name: LyraVoid
 ---
 
-# FolkZygisk
+# DrRootZygisk
 
 <Badge text="Zygisk Provider" type="info" /> <Badge text="Chosen on the Next Boot" type="warning" /> <Badge text="Supports 32/64-bit" type="tip" />
 
-==FolkZygisk is the Zygisk provider built into FinaSU==. During boot it injects the Zygisk runtime components into Zygote, so that Zygisk modules installed in the module directory can enter app processes. It is itself one of the backends Sui can use, but Sui is not its only user.
+==DrRootZygisk is the Zygisk provider built into FinaSU==. During boot it injects the Zygisk runtime components into Zygote, so that Zygisk modules installed in the module directory can enter app processes. It is itself one of the backends Sui can use, but Sui is not its only user.
 
 ::: important The Switch Does Not Mean Currently Injected
 
-The switch on the feature page means **whether to attempt FolkZygisk on the next boot**. Whether the current boot succeeded depends on the actual state, such as Injected, Partially Injected, Starting, Injection Failed and Unverified.
+The switch on the feature page means **whether to attempt DrRootZygisk on the next boot**. Whether the current boot succeeded depends on the actual state, such as Injected, Partially Injected, Starting, Injection Failed and Unverified.
 
 :::
 
@@ -27,8 +27,8 @@ The switch on the feature page means **whether to attempt FolkZygisk on the next
 ```mermaid
 flowchart LR
     A["FinaSU boot flow"] --> B{"An external Zygisk provider exists?"}
-    B -->|Yes| C["FolkZygisk stands down"]
-    B -->|No| D["Start the FolkZygisk monitor"]
+    B -->|Yes| C["DrRootZygisk stands down"]
+    B -->|No| D["Start the DrRootZygisk monitor"]
     D --> E["Start daemons per ABI"]
     E --> F["Inject into Zygote"]
     F --> G["Zygisk module loading"]
@@ -37,10 +37,10 @@ flowchart LR
 
 Zygisk modules and Zygisk providers are two different things:
 
-- A **provider** is responsible for injecting the runtime components into Zygote, for example FolkZygisk or an external compatible implementation.
+- A **provider** is responsible for injecting the runtime components into Zygote, for example DrRootZygisk or an external compatible implementation.
 - A **module** works by using the Zygisk environment that already exists, for example a particular framework or feature module.
 
-Whether a module needs Zygisk, which Android versions it supports, and whether it needs another reboot should follow the module's own documentation. FolkZygisk will not repair incompatible APIs or broken scripts for a module.
+Whether a module needs Zygisk, which Android versions it supports, and whether it needs another reboot should follow the module's own documentation. DrRootZygisk will not repair incompatible APIs or broken scripts for a module.
 
 ## Enabling and Rebooting
 
@@ -48,7 +48,7 @@ Whether a module needs Zygisk, which Android versions it supports, and whether i
 
 1. **Confirm the engine is available**
 
-   Open **Settings → Features → FolkZygisk**. If it shows a missing engine or boot protection, handle the corresponding prompt first instead of toggling it repeatedly.
+   Open **Settings → Features → DrRootZygisk**. If it shows a missing engine or boot protection, handle the corresponding prompt first instead of toggling it repeatedly.
 
 2. **Check for an external provider**
 
@@ -70,19 +70,19 @@ Whether a module needs Zygisk, which Android versions it supports, and whether i
 
 ::: tip Note for Sui Users
 
-A working FinaSU driver and an enabled FolkZygisk switch do not automatically equal a working Sui. Also confirm that a Zygisk provider really works in this boot, then check Sui's own service state.
+A working FinaSU driver and an enabled DrRootZygisk switch do not automatically equal a working Sui. Also confirm that a Zygisk provider really works in this boot, then check Sui's own service state.
 
 :::
 
-## FolkZygisk Panel
+## DrRootZygisk Panel
 
-Open **Settings → Features → FolkZygisk** to check injection for the current boot, the setting for the next boot, and which modules will load. If only some apps are affected, check the 32-bit and 64-bit injection and daemon states separately here.
+Open **Settings → Features → DrRootZygisk** to check injection for the current boot, the setting for the next boot, and which modules will load. If only some apps are affected, check the 32-bit and 64-bit injection and daemon states separately here.
 
 If the panel reports that the engine does not match the bundled assets, follow its prompt to reinstall it. You can also copy or export diagnostics from the panel when reporting injection problems.
 
 ## External Zygisk Providers
 
-FolkZygisk scans the module installation directory and the pending update directory at boot. When it finds an active external module recognized as a provider, ==the built-in engine actively stands down==, so that two implementations do not inject into Zygote at the same time. Only ordinary modules that use the Zygisk API will not be mistaken for a provider.
+DrRootZygisk scans the module installation directory and the pending update directory at boot. When it finds an active external module recognized as a provider, ==the built-in engine actively stands down==, so that two implementations do not inject into Zygote at the same time. Only ordinary modules that use the Zygisk API will not be mistaken for a provider.
 
 This stand-down does not modify the external module and does not consume the built-in engine's failure count. After the external provider is removed or disabled, the next boot can restore the built-in engine.
 
@@ -90,10 +90,10 @@ This stand-down does not modify the external module and does not consume the bui
 
 | Aspect | Behavior |
 | --- | --- |
-| Current boot | The external provider has priority at boot; the built-in FolkZygisk does not start injection |
+| Current boot | The external provider has priority at boot; the built-in DrRootZygisk does not start injection |
 | Sui | An external compatible provider can serve as the Sui backend, and Sui can run |
 | Injection verification | FinaSU cannot verify the external provider's full injection result |
-| Module management | FolkZygisk will not update, disable or repair the external provider for you |
+| Module management | DrRootZygisk will not update, disable or repair the external provider for you |
 | Restoring the built-in engine | After the external provider is removed or disabled, the next boot chooses again |
 
 :::
@@ -106,7 +106,7 @@ When the page shows an external provider takeover, first confirm its working sta
 
 ## Five Current Injection States
 
-FolkZygisk does not treat "the process exists" as successful injection. It checks whether the runtime state, the ABIs, the daemons and the corresponding Zygote processes still belong to the current boot.
+DrRootZygisk does not treat "the process exists" as successful injection. It checks whether the runtime state, the ABIs, the daemons and the corresponding Zygote processes still belong to the current boot.
 
 :::: field-group
 
@@ -147,7 +147,7 @@ The status line also shows:
 
 ## Boot Protection
 
-FolkZygisk writes a protection record for every boot attempt. After three consecutive failures, boot protection latches and later boots no longer attempt automatically, so the device does not repeatedly enter the same failing path.
+DrRootZygisk writes a protection record for every boot attempt. After three consecutive failures, boot protection latches and later boots no longer attempt automatically, so the device does not repeatedly enter the same failing path.
 
 ::: timeline How Boot Protection Triggers
 
@@ -183,14 +183,14 @@ FolkZygisk writes a protection record for every boot attempt. After three consec
 
 When safe mode or Magisk is detected, the boot stage skips the built-in Zygisk injection. This avoids stacking the boot flow of another Root environment on top of FinaSU.
 
-If Magisk and FinaSU both exist, do not treat the FolkZygisk state as the only entry point for Root or module diagnostics. Handle the coexistence of the two Root environments first.
+If Magisk and FinaSU both exist, do not treat the DrRootZygisk state as the only entry point for Root or module diagnostics. Handle the coexistence of the two Root environments first.
 
 ## Modules and Compatibility
 
 Zygisk modules still belong to the ordinary module system. Module files live in `/data/adb/modules/`, and whether a module has a Zygisk entry point is up to the module itself.
 
 - Installing a module does not by itself repair a missing Zygisk provider.
-- When an external provider has priority, the FolkZygisk injection state does not represent the state of the external implementation.
+- When an external provider has priority, the DrRootZygisk injection state does not represent the state of the external implementation.
 - Some modules support only a single ABI, a specific Android version or a specific Zygisk API.
 - Frameworks such as LSPosed usually depend on a working Zygisk provider, but they are not the provider themselves.
 
@@ -238,7 +238,7 @@ Yes, Sui can run when the external provider is compatible. However, FinaSU canno
 
 Use the restore action on the page. It only prepares the conditions for the next boot; it does not hot-start injection in the current boot.
 
-### When does the built-in FolkZygisk come back after uninstalling the external provider
+### When does the built-in DrRootZygisk come back after uninstalling the external provider
 
 On the next boot. Provider selection happens during boot, and the currently running Zygote is not hot-switched.
 
@@ -246,14 +246,14 @@ On the next boot. Provider selection happens during boot, and the currently runn
 
 ## Configuration and Diagnostics Locations
 
-```file-tree title="FolkZygisk locations"
+```file-tree title="DrRootZygisk locations"
 /data/adb/ksu
 ├── zygisk.json                 # next-boot switch
 ├── zygisk-boot.json            # boot protection, failure count and latest problem
 ├── .zygisk/
 │   └── state.json              # monitor, ABI and injection state for this boot
 └── bin/
-    └── folkzygisk/             # built-in engine files
+    └── drroot_zygisk/             # built-in engine files
 ```
 
 `state.json` is only treated as a valid runtime record when the boot ID, monitor PID and process start time all match the current system. Copying an old file will not manufacture a successful injection.
@@ -263,7 +263,7 @@ On the next boot. Provider selection happens during boot, and the currently runn
 @tab Manager
 
 ```text
-Settings → Features → FolkZygisk
+Settings → Features → DrRootZygisk
 Check the status summary, external provider, boot protection and failure details
 ```
 
@@ -282,5 +282,5 @@ The Manager is the main entry point for lifecycle operations. The command line s
 - Keep only one active Zygisk provider.
 - Reboot fully once after changing a provider or modules.
 - On repeated failures, read the failure code first instead of relying on a fourth or fifth reboot to get lucky.
-- Do not treat "Sui can start" as proof that FolkZygisk injection is definitely healthy.
+- Do not treat "Sui can start" as proof that DrRootZygisk injection is definitely healthy.
 - The external provider's logs and compatibility are the external implementation's responsibility; FinaSU can only report the facts it detects.

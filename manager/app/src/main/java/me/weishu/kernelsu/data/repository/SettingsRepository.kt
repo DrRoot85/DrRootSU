@@ -1,7 +1,7 @@
 package me.weishu.kernelsu.data.repository
 
 import me.weishu.kernelsu.data.model.FolkMountMode
-import me.weishu.kernelsu.data.model.FolkZygiskStatus
+import me.weishu.kernelsu.data.model.DrRootZygiskStatus
 import me.weishu.kernelsu.data.model.FolkMountStatus
 import me.weishu.kernelsu.data.model.FeatureChange
 import me.weishu.kernelsu.data.model.HomeBadge
@@ -116,7 +116,7 @@ interface SettingsRepository {
     fun setSulogEnabled(enabled: Boolean): Boolean
 
     suspend fun getFolkMountStatus(): Result<FolkMountStatus>
-    suspend fun getFolkZygiskStatus(): Result<FolkZygiskStatus>
+    suspend fun getDrRootZygiskStatus(): Result<DrRootZygiskStatus>
     suspend fun getSuiStatus(): Result<SuiStatus>
     suspend fun setSuiEnabled(enabled: Boolean): Result<Unit>
     suspend fun repairSui(): Result<Unit>

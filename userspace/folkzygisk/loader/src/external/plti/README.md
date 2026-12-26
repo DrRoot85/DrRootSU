@@ -57,7 +57,7 @@ It is mandatory to follow the PerformanC's [contribution guidelines](https://git
 
 ## Projects using PLTI
 
-- [ReZygisk](https://github.com/PerformanC/ReZygisk): Transparent Zygisk implementation
+- [DrRootZygisk](https://github.com/Dr-TSNG/ZygiskNext): Transparent Zygisk implementation
 
 ## License
 

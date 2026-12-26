@@ -86,13 +86,13 @@ class ModuleSortTest {
             facts("zygisk-module-a", name = "Zygisk module A"),
             facts("zygisk-module-b", name = "Zygisk module B"),
             facts("zygisksu", name = "Zygisk Next"),
-            facts("rezygisk"),
+            facts("drroot_zygisk"),
         )
 
         // The two providers are the only modules carrying the runtime, and both read before the
         // modules that merely mention Zygisk in their id.
         assertEquals(
-            listOf("rezygisk", "zygisksu", "zygisk-module-a", "zygisk-module-b"),
+            listOf("drroot_zygisk", "zygisksu", "zygisk-module-a", "zygisk-module-b"),
             sorted(modules),
         )
     }
@@ -101,13 +101,13 @@ class ModuleSortTest {
     fun `a zygisk provider is recognised by its id alone`() {
         assertTrue(isZygiskProvider("zygisksu"))
         assertTrue(isZygiskProvider("ZygiskNext"))
-        assertTrue(isZygiskProvider("rezygisk"))
+        assertTrue(isZygiskProvider("drroot_zygisk"))
         assertTrue(isZygiskProvider("nekozygisk"))
         assertTrue(isZygiskProvider("NeoZygisk"))
         assertTrue(isZygiskProvider("shirokozygisk"))
         assertTrue(isZygiskProvider("onyxzygisk"))
         assertTrue(isZygiskProvider("yukizygisk"))
-        assertTrue(isZygiskProvider("brezygisk"))
+        assertTrue(isZygiskProvider("bdrroot_zygisk"))
         assertTrue(isZygiskProvider("zloader_core"))
         assertFalse(isZygiskProvider("zygisk_xposed_fork"))
         assertFalse(isZygiskProvider("zygisk-module-a"))
@@ -151,11 +151,11 @@ class ModuleSortTest {
             facts("mmm_plain_module", name = "Another plain module"),
             facts("zygisk_xposed_fork", name = "Sample hooker"),
             facts("zygisksu", name = "Zygisk Next"),
-            facts("rezygisk"),
+            facts("drroot_zygisk"),
         )
 
         assertEquals(
-            listOf("rezygisk", "zygisksu", "zygisk_xposed_fork", "aaa_plain_module", "mmm_plain_module"),
+            listOf("drroot_zygisk", "zygisksu", "zygisk_xposed_fork", "aaa_plain_module", "mmm_plain_module"),
             sorted(modules),
         )
     }

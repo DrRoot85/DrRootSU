@@ -58,7 +58,7 @@ fun ExecuteModuleActionEffect(
             return@LaunchedEffect
         }
         if (moduleInfo.zygiskRequired &&
-            SettingsRepositoryImpl().getFolkZygiskStatus().getOrNull()?.providesImplementation() == false
+            SettingsRepositoryImpl().getDrRootZygiskStatus().getOrNull()?.providesImplementation() == false
         ) {
             Toast.makeText(context, R.string.sui_reason_zygisk_disabled, Toast.LENGTH_SHORT).show()
             onExit()

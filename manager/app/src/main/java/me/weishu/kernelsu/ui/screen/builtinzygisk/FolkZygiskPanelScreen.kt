@@ -35,7 +35,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.weishu.kernelsu.R
-import me.weishu.kernelsu.data.model.FolkZygiskStatus
+import me.weishu.kernelsu.data.model.DrRootZygiskStatus
 import me.weishu.kernelsu.data.model.UiSkin
 import me.weishu.kernelsu.ui.LocalUiSkin
 import me.weishu.kernelsu.ui.component.dialog.ConfirmResult
@@ -53,8 +53,8 @@ private fun Detail(icon: ImageVector, title: String, value: String, click: (() -
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FolkZygiskPanelScreen() {
-    val vm = viewModel<FolkZygiskPanelViewModel>()
+fun DrRootZygiskPanelScreen() {
+    val vm = viewModel<DrRootZygiskPanelViewModel>()
     val state by vm.state.collectAsStateWithLifecycle()
     val navigator = LocalNavigator.current
     val context = LocalContext.current
@@ -78,11 +78,11 @@ fun FolkZygiskPanelScreen() {
     val status = state.status
     val panel = state.panel
     if (LocalUiSkin.current == UiSkin.COUI) {
-        FolkZygiskPanelCoui(
+        DrRootZygiskPanelCoui(
             state = state,
             onRefresh = vm::refresh,
             onApply = vm::apply,
-            onExport = { export.launch("folkzygisk.log") },
+            onExport = { export.launch("drroot_zygisk.log") },
             onCopy = {
                 status?.let {
                     context.getSystemService(ClipboardManager::class.java)
@@ -106,10 +106,10 @@ fun FolkZygiskPanelScreen() {
                     val hint = when (phase) {
                         Phase.External -> stringResource(phase.hint, status!!.externalProviders.joinToString())
                         Phase.Protected -> stringResource(phase.hint, status!!.startupFailures)
-                        null -> stringResource(if (state.readError) R.string.folkzygisk_read_error else R.string.folkzygisk_loading)
+                        null -> stringResource(if (state.readError) R.string.drroot_zygisk_read_error else R.string.drroot_zygisk_loading)
                         else -> stringResource(phase.hint)
                     }
-                    Detail(Icons.Filled.Code, stringResource(phase?.title ?: R.string.folkzygisk_unverified), listOfNotNull(hint,
+                    Detail(Icons.Filled.Code, stringResource(phase?.title ?: R.string.drroot_zygisk_unverified), listOfNotNull(hint,
                         state.checked?.let { stringResource(R.string.fz_checked, DateFormat.getDateTimeInstance().format(Date(it))) },
                         status?.takeIf { !state.readError && (it.startupBlocked || it.startupFailures > 0 || it.startupFailureCode != null) }?.let {
                             stringResource(R.string.fz_failures, it.startupFailures, it.startupFailureCode ?: unknown)
@@ -130,8 +130,8 @@ fun FolkZygiskPanelScreen() {
                     item { Detail(Icons.Filled.FolderOpen, stringResource(R.string.fz_asset), when (status.matchesAssets) {
                         true -> stringResource(R.string.fz_match); false -> stringResource(R.string.fz_update); null -> unknown
                     }) }
-                    item { Detail(Icons.Filled.RestartAlt, stringResource(if (status.enabled) R.string.folkzygisk_next_enabled else R.string.folkzygisk_next_disabled),
-                        if (status.pendingRestart || status.rebootRequired == true) stringResource(R.string.folkzygisk_reboot_required) else unknown) }
+                    item { Detail(Icons.Filled.RestartAlt, stringResource(if (status.enabled) R.string.drroot_zygisk_next_enabled else R.string.drroot_zygisk_next_disabled),
+                        if (status.pendingRestart || status.rebootRequired == true) stringResource(R.string.drroot_zygisk_reboot_required) else unknown) }
                 }
                 SegmentedColumn(title = stringResource(R.string.module)) {
                     if (panel.modules.isEmpty()) item {
@@ -150,7 +150,7 @@ fun FolkZygiskPanelScreen() {
                 }
             }
             SegmentedColumn(title = stringResource(R.string.uts_view_diagnostics)) {
-                item { Detail(Icons.Filled.Save, stringResource(R.string.save_log), stringResource(R.string.fz_log_hint), { export.launch("folkzygisk.log") }) }
+                item { Detail(Icons.Filled.Save, stringResource(R.string.save_log), stringResource(R.string.fz_log_hint), { export.launch("drroot_zygisk.log") }) }
                 if (panel != null && status != null) item { Detail(Icons.Filled.ContentCopy, stringResource(R.string.fz_copy), stringResource(R.string.fz_copy_hint), {
                     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("JSON", sanitized(status).toString(2)))
                 }) }
@@ -159,7 +159,7 @@ fun FolkZygiskPanelScreen() {
     }
 }
 
-internal fun sanitized(s: FolkZygiskStatus) = JSONObject().apply {
+internal fun sanitized(s: DrRootZygiskStatus) = JSONObject().apply {
     put("schema_version", 1); put("enabled", s.enabled); put("engine_available", s.engineAvailable)
     put("injection_state", s.injectionState); put("startup_blocked", s.startupBlocked); put("startup_failures", s.startupFailures)
     put("reboot_required", s.rebootRequired ?: JSONObject.NULL)

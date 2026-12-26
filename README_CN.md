@@ -20,7 +20,7 @@ FinaSU 提供：
 - 内核级 `su` 与基于白名单的 Root 权限管理
 - 基于 overlayfs 与 metamodule 的类 Magisk 模块系统
 - App Profile，将 Root 权限限制在单个应用策略内
-- 内置 FolkZygisk 引擎，并提供管理器控制
+- 内置 DrRootZygisk 引擎，并提供管理器控制
 - 内置 Sui 扩展，为支持的应用提供 Shizuku API
 - SUSFS 支持，按内核能力开关
 - 编译期 syscall Hook 选择：默认 Tracepoint，ARM64 Built-In 内核可选择 SUSFS Inline
@@ -49,9 +49,9 @@ FinaSU 提供：
 
 标准 KernelSU 模块由管理器管理。同一时间只允许一个 metamodule 提供挂载后端；当已启用的 metamodule 与内置引擎不兼容时，FinaSU 会给出提示。
 
-### FolkZygisk
+### DrRootZygisk
 
-FolkZygisk 是内置的 Zygisk 引擎。管理器提供安装与激活控制；已有外置 Zygisk provider 时 `ksud` 会让内置引擎自动让位，因此 provider 模块可正常安装。
+DrRootZygisk 是内置的 Zygisk 引擎。管理器提供安装与激活控制；已有外置 Zygisk provider 时 `ksud` 会让内置引擎自动让位，因此 provider 模块可正常安装。
 
 ### Sui
 
@@ -107,7 +107,7 @@ NoMount 是内建的 VFS 路径重定向后端：不产生任何挂载，而是�
 ## 开源致谢
 
 - [KernelSU](https://github.com/tiann/KernelSU)：上游项目
-- [ReZygisk](https://github.com/PerformanC/ReZygisk)：FolkZygisk 由其改写而来
+- [DrRootZygisk](https://github.com/Dr-TSNG/ZygiskNext)：DrRootZygisk 由其改写而来
 - [YukiSU](https://github.com/Anatdx/YukiSU)：动态管理器参考
 - [BakaSU](https://github.com/Baka-SU/BakaSU)：AnyKernel3 刷写及部分小功能参考
 - [Magisk](https://github.com/topjohnwu/Magisk)：`magiskpolicy` 与模块概念

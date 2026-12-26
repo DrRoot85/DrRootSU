@@ -4,13 +4,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import me.weishu.kernelsu.R
-import me.weishu.kernelsu.data.model.FolkZygiskStatus
+import me.weishu.kernelsu.data.model.DrRootZygiskStatus
 import me.weishu.kernelsu.data.repository.SettingsRepositoryImpl
 import me.weishu.kernelsu.data.repository.requireKsud
 import me.weishu.kernelsu.ui.util.execKsudResult
 
-data class FolkZygiskPanelUiState(
-    val status: FolkZygiskStatus? = null,
+data class DrRootZygiskPanelUiState(
+    val status: DrRootZygiskStatus? = null,
     val checked: Long? = null,
     val busy: Boolean = false,
     val readError: Boolean = false,
@@ -19,10 +19,10 @@ data class FolkZygiskPanelUiState(
     val panel = status?.takeUnless { readError }?.let { mapStatus(it, it.runtime) }
 }
 
-internal object FolkZygiskStore {
+internal object DrRootZygiskStore {
     private val repo = SettingsRepositoryImpl()
     private val lock = Mutex()
-    private val mutable = MutableStateFlow(FolkZygiskPanelUiState())
+    private val mutable = MutableStateFlow(DrRootZygiskPanelUiState())
     val state = mutable.asStateFlow()
     private var pendingGeneration: Long? = null
 
@@ -43,20 +43,20 @@ internal object FolkZygiskStore {
                     PanelAction.Recover -> "zygisk recover"
                     PanelAction.Reset -> "zygisk reset-failures"
                 }
-                runCatching { requireKsud(execKsudResult(command), "FolkZygisk") }
+                runCatching { requireKsud(execKsudResult(command), "DrRootZygisk") }
             }
             if (write?.isSuccess == true && action in setOf(PanelAction.Enable, PanelAction.Disable, PanelAction.Recover)) {
                 pendingGeneration = old.status?.startupGeneration
             }
-            val read = repo.getFolkZygiskStatus()
+            val read = repo.getDrRootZygiskStatus()
             val fresh = read.getOrNull()?.let { it.copy(pendingRestart = pendingGeneration == it.startupGeneration) }
-            mutable.value = FolkZygiskPanelUiState(
+            mutable.value = DrRootZygiskPanelUiState(
                 status = fresh ?: old.status, checked = System.currentTimeMillis(), readError = read.isFailure,
                 message = when {
                     write == null -> null
-                    write.isFailure -> R.string.folkzygisk_write_failed
-                    read.isFailure -> R.string.folkzygisk_read_error
-                    fresh?.pendingRestart == true || fresh?.rebootRequired == true -> R.string.folkzygisk_reboot_required
+                    write.isFailure -> R.string.drroot_zygisk_write_failed
+                    read.isFailure -> R.string.drroot_zygisk_read_error
+                    fresh?.pendingRestart == true || fresh?.rebootRequired == true -> R.string.drroot_zygisk_reboot_required
                     else -> R.string.fz_saved
                 },
             )

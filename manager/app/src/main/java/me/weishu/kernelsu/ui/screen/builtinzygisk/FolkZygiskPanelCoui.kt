@@ -33,7 +33,7 @@ import com.itos.coui.theme.CouiTheme
 import java.text.DateFormat
 import java.util.Date
 import me.weishu.kernelsu.R
-import me.weishu.kernelsu.data.model.FolkZygiskStatus
+import me.weishu.kernelsu.data.model.DrRootZygiskStatus
 import me.weishu.kernelsu.ui.component.coui.ManagerPageScaffold
 import me.weishu.kernelsu.ui.component.coui.ManagerTopBarButton
 import me.weishu.kernelsu.ui.component.coui.SegmentedColumn
@@ -42,8 +42,8 @@ import me.weishu.kernelsu.ui.component.coui.TopBarBackButton
 import me.weishu.kernelsu.ui.navigation3.LocalNavigator
 
 @Composable
-internal fun FolkZygiskPanelCoui(
-    state: FolkZygiskPanelUiState,
+internal fun DrRootZygiskPanelCoui(
+    state: DrRootZygiskPanelUiState,
     onRefresh: () -> Unit,
     onApply: (PanelAction) -> Unit,
     onExport: () -> Unit,
@@ -106,8 +106,8 @@ internal fun FolkZygiskPanelCoui(
 
 @Composable
 private fun StatusSectionCoui(
-    state: FolkZygiskPanelUiState,
-    status: FolkZygiskStatus?,
+    state: DrRootZygiskPanelUiState,
+    status: DrRootZygiskStatus?,
     panel: PanelState?,
     unknown: String,
 ) {
@@ -115,7 +115,7 @@ private fun StatusSectionCoui(
     val hint = when (phase) {
         Phase.External -> stringResource(phase.hint, status!!.externalProviders.joinToString())
         Phase.Protected -> stringResource(phase.hint, status!!.startupFailures)
-        null -> stringResource(if (state.readError) R.string.folkzygisk_read_error else R.string.folkzygisk_loading)
+        null -> stringResource(if (state.readError) R.string.drroot_zygisk_read_error else R.string.drroot_zygisk_loading)
         else -> stringResource(phase.hint)
     }
     val footer = listOfNotNull(
@@ -128,13 +128,13 @@ private fun StatusSectionCoui(
         state.message?.let { stringResource(it) },
     ).joinToString("\n")
     val nextBoot = status?.let {
-        stringResource(if (it.enabled) R.string.folkzygisk_next_enabled else R.string.folkzygisk_next_disabled)
+        stringResource(if (it.enabled) R.string.drroot_zygisk_next_enabled else R.string.drroot_zygisk_next_disabled)
     }
 
     SegmentedColumn(footer = footer) {
         item {
             SegmentedListItem(
-                headlineContent = { Text(stringResource(phase?.title ?: R.string.folkzygisk_unverified)) },
+                headlineContent = { Text(stringResource(phase?.title ?: R.string.drroot_zygisk_unverified)) },
                 supportingContent = nextBoot?.let { { Text(it) } },
                 leadingContent = { Icon(Icons.Filled.Code, null) },
             )
@@ -154,7 +154,7 @@ private fun StatusSectionCoui(
             }
             item(visible = status.pendingRestart || status.rebootRequired == true) {
                 SegmentedListItem(
-                    headlineContent = { Text(stringResource(R.string.folkzygisk_reboot_required)) },
+                    headlineContent = { Text(stringResource(R.string.drroot_zygisk_reboot_required)) },
                     leadingContent = { Icon(Icons.Filled.RestartAlt, null) },
                 )
             }
