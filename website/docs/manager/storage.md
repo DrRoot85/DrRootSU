@@ -162,13 +162,13 @@ FinaSU 与其他 Root 组件共享 `/data/adb`。这里的目录包含授权、�
 | --- | --- |
 | `/data/adb/ksu/profile/templates/` | App Profile 模板。 |
 | `/data/adb/ksu/profile/selinux/` | 应用 Root Profile 使用的 SELinux 规则。 |
-| `/data/adb/modules/finasu-sui/` | Sui 载荷模块目录。 |
+| `/data/adb/modules/drrootsu_sui/` | Sui 载荷模块目录。 |
 | `/data/adb/ksu/sui/` | Sui 状态、启动标记、管理器身份与守护进程日志。 |
 | `/data/adb/ksu/sui.lock` | Sui 生命周期操作锁。 |
 
 ::::
 
-不要手工删除 `finasu-sui` 目录来“关闭 Sui”；Sui 有独立启停、卸载和载荷管理流程，见 [Sui 使用指南](/builtin/sui/)。
+不要手工删除 `drrootsu_sui` 目录来“关闭 Sui”；Sui 有独立启停、卸载和载荷管理流程，见 [Sui 使用指南](/builtin/sui/)。
 
 ## 日志
 

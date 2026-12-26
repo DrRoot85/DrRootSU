@@ -41,11 +41,13 @@ jobs:
 
       - name: Package kernel bundle
         run: |
-          ./scripts/package-release-kernel-bundle.sh . "FinaSU_${GITHUB_REF_NAME}_kernel-bundle.zip"
+          ./scripts/package-release-kernel-bundle.sh . "DrRootSU-${GITHUB_REF_NAME}_kernel-bundle.zip"
 
       - name: release
         uses: softprops/action-gh-release@v3
         with:
+          # Human-readable release title, e.g. "DrRootSU-v0.1.0".
+          name: DrRootSU-${{ github.ref_name }}
           # A tag carrying a suffix (v0.1.0-beta1, v0.1.0-dev1, v0.1.0-rc1, ...) is published as a
           # GitHub pre-release, which `/releases/latest` skips, so the manager's update check never
           # offers test builds to users on a release build. A bare tag (v0.1.0) is published as a
@@ -53,5 +55,5 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-') }}
           files: |
             manager/*.apk
-            FinaSU_*_kernel-bundle.zip
+            DrRootSU-*_kernel-bundle.zip
             lkm-assets/*

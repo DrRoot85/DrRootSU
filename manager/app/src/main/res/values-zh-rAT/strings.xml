@@ -951,7 +951,7 @@
     <string name="settings_search_empty">未寻得相关神谕</string>
     <string name="manager_search_hint">搜寻</string>
     <string name="manager_search_clear">清空搜寻</string>
-    <string name="settings_folk_zygisk">DrRootZygisk</string>
+    <string name="settings_drroot_zygisk">DrRootZygisk</string>
     <string name="developer_and_maintainer">圣光使者 | 圣域守护者</string>
     <string name="developer_profile_picture">开发者圣像</string>
     <string name="support_or_donate">神力支持 / 圣光捐赠</string>

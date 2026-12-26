@@ -78,7 +78,7 @@ internal fun DrRootZygiskPanelCoui(
     }
 
     ManagerPageScaffold(
-        title = stringResource(R.string.settings_folk_zygisk),
+        title = stringResource(R.string.settings_drroot_zygisk),
         navigationIcon = { TopBarBackButton(onClick = { navigator.pop() }) },
         actions = {
             ManagerTopBarButton(onClick = onRefresh, enabled = !state.busy) {
@@ -181,7 +181,7 @@ private fun StatusSectionCoui(
 private fun ModuleSectionCoui(panel: PanelState) {
     SegmentedColumn(title = stringResource(R.string.module)) {
         if (panel.modules.isEmpty()) item {
-            InfoRowCoui(Icons.Filled.Extension, stringResource(R.string.settings_folk_zygisk), stringResource(R.string.fz_no_modules))
+            InfoRowCoui(Icons.Filled.Extension, stringResource(R.string.settings_drroot_zygisk), stringResource(R.string.fz_no_modules))
         } else for (module in panel.modules) item(key = module.title) {
             InfoRowCoui(Icons.Filled.Extension, module.title, stringResource(R.string.fz_module_bits, module.abis))
         }

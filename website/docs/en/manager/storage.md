@@ -162,13 +162,13 @@ Plugins are installed in `/data/adb/plugins/<plugin-id>/`:
 | --- | --- |
 | `/data/adb/ksu/profile/templates/` | App Profile templates. |
 | `/data/adb/ksu/profile/selinux/` | SELinux rules used by app Root profiles. |
-| `/data/adb/modules/finasu-sui/` | The Sui payload module directory. |
+| `/data/adb/modules/drrootsu_sui/` | The Sui payload module directory. |
 | `/data/adb/ksu/sui/` | Sui state, boot markers, manager identity, and daemon logs. |
 | `/data/adb/ksu/sui.lock` | The Sui lifecycle operation lock. |
 
 ::::
 
-Do not delete the `finasu-sui` directory by hand to "turn off Sui". Sui has its own start, stop, uninstall, and payload management flow; see the [Sui Guide](/en/builtin/sui/).
+Do not delete the `drrootsu_sui` directory by hand to "turn off Sui". Sui has its own start, stop, uninstall, and payload management flow; see the [Sui Guide](/en/builtin/sui/).
 
 ## Logs
 

@@ -121,7 +121,7 @@ Sui does not run persistently inside the Manager UI. It goes through payload pub
 - Publish the payload
   time=Step 1 type=info
 
-  `ksud sui enable` verifies the hash of the built-in payload files, publishes the contents to the `finasu-sui` module directory, and records that "Sui should be enabled on the next boot".
+  `ksud sui enable` verifies the hash of the built-in payload files, publishes the contents to the `drrootsu_sui` module directory, and records that "Sui should be enabled on the next boot".
 
 - Zygisk injection
   time=Step 2 type=tip
@@ -199,7 +199,7 @@ The Manager's switch means "whether the user wants Sui enabled", while the runti
 
 - **Another Sui detected**
 
-  A conflicting directory `/data/adb/modules/zygisk-sui` or its update directory exists on the system. Remove the old Sui, keep only FinaSU's `finasu-sui`, then reboot.
+  A conflicting directory `/data/adb/modules/zygisk-sui` or its update directory exists on the system. Remove the old Sui, keep only FinaSU's `drrootsu_sui`, then reboot.
 
 - **Payload missing or too old**
 
@@ -351,7 +351,7 @@ Sui's module payload, runtime state, logs and Manager identity are stored separa
 
 ::: file-tree title="Main Sui directories"
 
-- /data/adb/modules/finasu-sui
+- /data/adb/modules/drrootsu_sui
   - module.prop  # built-in module information
   - sui.dex
   - sui.apk
@@ -455,7 +455,7 @@ Check in the following order when a problem occurs, instead of modifying system 
 
 ::: danger Do Not Install Two Sui at the Same Time
 
-Do not keep both `finasu-sui` and `/data/adb/modules/zygisk-sui`. Duplicate Sui services compete for Binder and permission state, and FinaSU blocks enabling and reports the conflict.
+Do not keep both `drrootsu_sui` and `/data/adb/modules/zygisk-sui`. Duplicate Sui services compete for Binder and permission state, and FinaSU blocks enabling and reports the conflict.
 
 :::
 

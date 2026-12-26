@@ -654,7 +654,7 @@ private fun AppearanceLayoutSettings(uiState: SettingsUiState, actions: Settings
 @Composable
 private fun AppearanceHomeInfo(uiState: SettingsUiState, actions: SettingsScreenActions) {
     // Optional rows only, mirroring FP: shortcuts to existing facts stay visible everywhere.
-    val zygiskRowPresent = uiState.folkZygiskStatus?.providesImplementation() == true
+    val zygiskRowPresent = uiState.drRootZygiskStatus?.providesImplementation() == true
     SettingsColumn(
         modifier = GroupModifier,
         title = stringResource(R.string.settings_home_info),

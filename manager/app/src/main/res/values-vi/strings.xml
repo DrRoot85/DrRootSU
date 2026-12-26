@@ -941,7 +941,7 @@
     <string name="settings_search_empty">Không tìm thấy cài đặt</string>
     <string name="manager_search_hint">Tìm kiếm</string>
     <string name="manager_search_clear">Xoá tìm kiếm</string>
-    <string name="settings_folk_zygisk">DrRootZygisk</string>
+    <string name="settings_drroot_zygisk">DrRootZygisk</string>
     <string name="developer_and_maintainer">Nhà phát triển | Người bảo trì</string>
     <string name="developer_profile_picture">Ảnh đại diện của nhà phát triển</string>
     <string name="support_or_donate">Hỗ trợ / Quyên góp</string>

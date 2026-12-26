@@ -943,7 +943,7 @@
     <string name="settings_search_empty">لا توجد إعدادات مطابقة</string>
     <string name="manager_search_hint">بحث</string>
     <string name="manager_search_clear">مسح البحث</string>
-    <string name="settings_folk_zygisk">DrRootZygisk</string>
+    <string name="settings_drroot_zygisk">DrRootZygisk</string>
     <string name="developer_and_maintainer">المطور | المشرف</string>
     <string name="developer_profile_picture">الصورة الرمزية للمطور</string>
     <string name="support_or_donate">دعم / تبرع</string>

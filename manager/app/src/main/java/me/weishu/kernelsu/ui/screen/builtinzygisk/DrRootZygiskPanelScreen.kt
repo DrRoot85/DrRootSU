@@ -93,7 +93,7 @@ fun DrRootZygiskPanelScreen() {
         return
     }
     ExpressiveScaffold(topBar = {
-        LargeFlexibleTopAppBar(title = { Text(stringResource(R.string.settings_folk_zygisk)) },
+        LargeFlexibleTopAppBar(title = { Text(stringResource(R.string.settings_drroot_zygisk)) },
             navigationIcon = { TopBarBackButton(onClick = { navigator.pop() }) },
             colors = expressiveTopAppBarColors(), actions = {
                 TextButton(onClick = vm::refresh, enabled = !state.busy) { Text(stringResource(R.string.nomount_refresh)) }
@@ -135,7 +135,7 @@ fun DrRootZygiskPanelScreen() {
                 }
                 SegmentedColumn(title = stringResource(R.string.module)) {
                     if (panel.modules.isEmpty()) item {
-                        Detail(Icons.Filled.Extension, stringResource(R.string.settings_folk_zygisk), stringResource(R.string.fz_no_modules))
+                        Detail(Icons.Filled.Extension, stringResource(R.string.settings_drroot_zygisk), stringResource(R.string.fz_no_modules))
                     } else for (module in panel.modules) item {
                         Detail(Icons.Filled.Extension, module.title, stringResource(R.string.fz_module_bits, module.abis))
                     }

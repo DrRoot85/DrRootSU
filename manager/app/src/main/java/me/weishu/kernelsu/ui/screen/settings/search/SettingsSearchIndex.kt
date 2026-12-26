@@ -458,7 +458,7 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
             summaryRes = R.string.settings_hide_home_zygisk_summary,
             icon = Icons.Filled.Vaccines,
             aliases = listOf("home", "zygisk", "hide", "card"),
-            available = { it.folkZygiskStatus?.providesImplementation() == true },
+            available = { it.drRootZygiskStatus?.providesImplementation() == true },
         )
     )
     add(
@@ -950,8 +950,8 @@ val settingsSearchIndex: List<SettingsSearchEntry> = buildList {
     )
     add(
         SettingsCategory.FUNCTION.row(
-            id = "function.folk_zygisk",
-            titleRes = R.string.settings_folk_zygisk,
+            id = "function.drroot_zygisk",
+            titleRes = R.string.settings_drroot_zygisk,
             icon = Icons.Filled.Code,
             aliases = listOf("drroot_zygisk", "zygisk", "injection"),
         )

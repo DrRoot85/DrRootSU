@@ -15,7 +15,7 @@
 #include "root_impl/common.h"
 #include "root_impl/kernelsu.h"
 #include "utils.h"
-#include "folkzygisk_paths.h"
+#include "drroot_zygisk_paths.h"
 
 struct Module {
   char *name;
@@ -41,11 +41,11 @@ struct rzd_info_payload {
 } __attribute__((packed));
 
 #define PATH_MODULES_DIR "/data/adb/modules"
-#define TMP_PATH FOLKZYGISK_RUNTIME_DIR
+#define TMP_PATH DRROOTZYGISK_RUNTIME_DIR
 #define CONTROLLER_SOCKET TMP_PATH "/init_monitor"
 #define PATH_CP_NAME TMP_PATH "/" LP_SELECT("cp32.sock", "cp64.sock")
-#define ZYGISKD_FILE FOLKZYGISK_DAEMON_BASE LP_SELECT("32", "64")
-#define ZYGISKD_PATH FOLKZYGISK_DAEMON_BASE LP_SELECT("32", "64")
+#define ZYGISKD_FILE DRROOTZYGISK_DAEMON_BASE LP_SELECT("32", "64")
+#define ZYGISKD_PATH DRROOTZYGISK_DAEMON_BASE LP_SELECT("32", "64")
 
 #ifdef __aarch64__
   #define ARCH_STR "arm64-v8a"

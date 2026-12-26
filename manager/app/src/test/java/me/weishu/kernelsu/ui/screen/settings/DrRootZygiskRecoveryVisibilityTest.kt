@@ -9,14 +9,14 @@ import org.junit.Test
 class DrRootZygiskRecoveryVisibilityTest {
     @Test fun enabledBlockedStatusShowsRecovery() {
         val state = SettingsUiState(
-            folkZygiskStatus = status(enabled = true, startupBlocked = true),
+            drRootZygiskStatus = status(enabled = true, startupBlocked = true),
         )
         assertTrue(showDrRootZygiskRecovery(state))
     }
 
     @Test fun healthyEnabledStatusDoesNotShowRecovery() {
         val state = SettingsUiState(
-            folkZygiskStatus = status(enabled = true, startupBlocked = false),
+            drRootZygiskStatus = status(enabled = true, startupBlocked = false),
         )
         assertFalse(showDrRootZygiskRecovery(state))
     }

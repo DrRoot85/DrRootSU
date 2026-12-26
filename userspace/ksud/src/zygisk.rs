@@ -1138,7 +1138,7 @@ pub fn run(command: &Command) -> Result<()> {
             let blockers = enable_blockers(engine, blocked);
             ensure!(
                 blockers.is_empty(),
-                "FOLKZYGISK_UNAVAILABLE: {}",
+                "DRROOTZYGISK_UNAVAILABLE: {}",
                 blockers.join(", ")
             );
             write_config(Path::new(CONFIG), &Config { enabled: true })?;

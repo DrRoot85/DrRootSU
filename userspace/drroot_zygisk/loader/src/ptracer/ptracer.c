@@ -17,7 +17,7 @@
 #include "utils.h"
 
 #include "remote_csoloader.h"
-#include "folkzygisk_paths.h"
+#include "drroot_zygisk_paths.h"
 
 bool inject_on_main(int pid, const char *lib_path, uintptr_t libc_init_target, uintptr_t libc_init_got_slot, bool is_tango) {
   LOGI("injecting %s to zygote %d via GOT hook", lib_path, pid);
@@ -203,7 +203,7 @@ bool trace_zygote(int pid, bool tango_flag) {
   LOGD("Resolved __libc_init at %p (GOT slot %p)", (void *)libc_init_resolved, (void *)libc_init_got_slot);
 
   if (STOPPED_WITH(SIGSTOP, PTRACE_EVENT_STOP)) {
-    char *lib_path = FOLKZYGISK_ENGINE_DIR "/lib" LP_SELECT("", "64") "/libzygisk.so";
+    char *lib_path = DRROOTZYGISK_ENGINE_DIR "/lib" LP_SELECT("", "64") "/libzygisk.so";
     if (!inject_on_main(pid, lib_path, libc_init_resolved, libc_init_got_slot, tango_flag)) {
       LOGE("failed to inject");
 

@@ -48,7 +48,7 @@ arch: $(BIN)
 clean:
 	rm -rf $(BUILD_DIR)/obj/$(BUILD_TYPE)/zygiskd
 
-$(OBJ_DIR)/%.o: src/%.c ../include/folkzygisk_paths.h
+$(OBJ_DIR)/%.o: src/%.c ../include/drroot_zygisk_paths.h
 	@mkdir -p $(dir $@)
 	$(CC_ARCH) $(ZYGISKD_CFLAGS) $(TYPE_CFLAGS) $(INCLUDES) -c $< -o $@
 

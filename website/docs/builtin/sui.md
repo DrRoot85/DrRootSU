@@ -121,7 +121,7 @@ Sui 不是在管理器界面内常驻运行。它需要经过载荷发布、系�
 - 发布载荷
   time=步骤 1 type=info
 
-  `ksud sui enable` 校验内置载荷文件哈希，将内容发布到 `finasu-sui` 模块目录，并登记“下次启动应启用 Sui”。
+  `ksud sui enable` 校验内置载荷文件哈希，将内容发布到 `drrootsu_sui` 模块目录，并登记“下次启动应启用 Sui”。
 
 - Zygisk 注入
   time=步骤 2 type=tip
@@ -199,7 +199,7 @@ flowchart LR
 
 - **检测到其他 Sui**
 
-  系统里存在冲突目录 `/data/adb/modules/zygisk-sui` 或其更新目录。移除旧 Sui，只保留 FinaSU 的 `finasu-sui`，再重启。
+  系统里存在冲突目录 `/data/adb/modules/zygisk-sui` 或其更新目录。移除旧 Sui，只保留 FinaSU 的 `drrootsu_sui`，再重启。
 
 - **载荷缺失或版本过旧**
 
@@ -351,7 +351,7 @@ Sui 的模块载荷、运行状态、日志和管理器身份分开保存。不�
 
 ::: file-tree title="Sui 主要目录"
 
-- /data/adb/modules/finasu-sui
+- /data/adb/modules/drrootsu_sui
   - module.prop  # 内置模块信息
   - sui.dex
   - sui.apk
@@ -455,7 +455,7 @@ Root 模式以内核认可的 root 身份执行，能力更高、风险也更高
 
 ::: danger 不要同时安装两个 Sui
 
-不要同时保留 `finasu-sui` 和 `/data/adb/modules/zygisk-sui`。重复的 Sui 服务会竞争 Binder 与权限状态，FinaSU 会阻止启用并报告冲突。
+不要同时保留 `drrootsu_sui` 和 `/data/adb/modules/zygisk-sui`。重复的 Sui 服务会竞争 Binder 与权限状态，FinaSU 会阻止启用并报告冲突。
 
 :::
 

@@ -93,9 +93,9 @@ data class SettingsUiState(
     val nomountStatus: NomountStatus? = null,
     val isNomountLoading: Boolean = true,
     val nomountReadError: Boolean = false,
-    val folkZygiskStatus: DrRootZygiskStatus? = null,
+    val drRootZygiskStatus: DrRootZygiskStatus? = null,
     val isDrRootZygiskLoading: Boolean = true,
-    val folkZygiskReadError: Boolean = false,
+    val drRootZygiskReadError: Boolean = false,
     val isDrRootZygiskWriting: Boolean = false,
     /** Whether the kernel reports a usable SUSFS: gates the home card's SUSFS row switch. */
     val susfsDetected: Boolean = false,

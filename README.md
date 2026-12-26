@@ -106,6 +106,7 @@ See [AGENTS.md](./AGENTS.md) for the per-component build and check commands.
 
 ## Credits
 
+- [FinaSU](https://github.com/LyraVoid/FinaSU) - direct upstream; DrRootSU is a rebranded fork of it
 - [KernelSU](https://github.com/tiann/KernelSU) - upstream project
 - [DrRootZygisk](https://github.com/Dr-TSNG/ZygiskNext) - DrRootZygisk is adapted from it
 - [YukiSU](https://github.com/Anatdx/YukiSU) - dynamic manager reference

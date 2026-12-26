@@ -41,7 +41,7 @@ data class SuiStatus(
 
     companion object {
         const val SCHEMA_VERSION = 1
-        const val MODULE_ID = "finasu-sui"
+        const val MODULE_ID = "drrootsu_sui"
         const val STATE_DISABLED = "disabled"
         const val STATE_ENABLED = "enabled"
         const val STATE_PENDING_REBOOT = "enabled_pending_reboot"

@@ -1,5 +1,5 @@
 #include "daemon.h"
-#include "folkzygisk_paths.h"
+#include "drroot_zygisk_paths.h"
 #include "logging.h"
 #include "misc.h"
 
@@ -16,7 +16,7 @@ void entry(void *addr, size_t size, int tango_flag, int clear_ptrace_msg) {
   block_size = size;
 
   struct stat self_stat;
-  if (stat(FOLKZYGISK_ENGINE_DIR "/lib" LP_SELECT("", "64") "/libzygisk.so", &self_stat) != 0) {
+  if (stat(DRROOTZYGISK_ENGINE_DIR "/lib" LP_SELECT("", "64") "/libzygisk.so", &self_stat) != 0) {
     PLOGE("Failed to stat self library");
 
     return;

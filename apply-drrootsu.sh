@@ -36,18 +36,47 @@ while IFS= read -r -d '' file; do
     "$file"
 done < <(find . -type f \( -name "build.gradle" -o -name "build.gradle.kts" \) -path "*/manager/*" -print0)
 
-echo "[2/6] Keeping ReZygisk & integrating Treat Wheel (${TREAT_WHEEL_REPO})..."
-# Normalize typos/legacy labels without wiping original ReZygisk
-grep -rlI --exclude-dir=".git" --exclude-dir="modules" \
-  --exclude="apply-drrootsu.sh" --exclude="update-logo.sh" --exclude="update-readme.sh" \
-  -E "FolkZygisk|folkzygisk|flokpatch|FlokPatch" . 2>/dev/null | while IFS= read -r file; do
-    sed -i -E \
-      -e "s|FolkZygisk|ReZygisk|g" \
-      -e "s|folkzygisk|rezygisk|g" \
-      -e "s|FlokPatch|ReZygisk|g" \
-      -e "s|flokpatch|rezygisk|g" \
+echo "[2/6] Normalizing legacy FolkZygisk labels to DrRootZygisk & integrating Treat Wheel (${TREAT_WHEEL_REPO})..."
+# NOTE: this previously renamed to "ReZygisk". AGENTS.md and the manager's already-renamed
+# strings/functions (settings_folk_zygisk resource text, showDrRootZygiskRecovery(), the
+# userspace/drroot_zygisk/ directory) establish "DrRootZygisk" as the actual product name,
+# and no literal "ReZygisk" wire-protocol string exists anywhere in zygiskd or the loader,
+# so this is a pure display/identifier normalization with no compat risk to Treat Wheel.
+# Process substitution (not a pipe) so a no-match grep exiting 1 does not abort
+# the script under `set -euo pipefail`; the rebrand patch itself is excluded so it
+# is never rewritten.
+while IFS= read -r file; do
+    sed -i \
+      -e "s/folk_zygisk/drroot_zygisk/g" \
+      -e "s/folkZygisk/drRootZygisk/g" \
+      -e "s/FolkZygisk/DrRootZygisk/g" \
+      -e "s/FOLKZYGISK/DRROOTZYGISK/g" \
+      -e "s/folkzygisk/drroot_zygisk/g" \
+      -e "s/FlokPatch/ReZygisk/g" \
+      -e "s/flokpatch/rezygisk/g" \
       "$file"
-done
+done < <(grep -rlI --exclude-dir=".git" --exclude-dir="modules" \
+  --exclude="apply-drrootsu.sh" --exclude="update-logo.sh" --exclude="update-readme.sh" \
+  --exclude="drrootsu-rebrand.patch" \
+  -E "folk_zygisk|folkZygisk|FolkZygisk|FOLKZYGISK|folkzygisk|flokpatch|FlokPatch" . 2>/dev/null)
+
+# Rename any remaining files/dirs that still carry the old token in their name
+# (deepest paths first, so renaming a directory doesn't break its children's paths).
+# Build-output dirs are pruned and the `git mv` is guarded, so stale untracked
+# artifacts (e.g. *.class files from a previous build) can never abort the script
+# under `set -e`.
+while IFS= read -r -d '' p; do
+  d="$(dirname "$p")"; b="$(basename "$p")"
+  nb="$(printf '%s' "$b" | sed \
+    -e "s/folk_zygisk/drroot_zygisk/g" \
+    -e "s/folkZygisk/drRootZygisk/g" \
+    -e "s/FolkZygisk/DrRootZygisk/g" \
+    -e "s/FOLKZYGISK/DRROOTZYGISK/g" \
+    -e "s/folkzygisk/drroot_zygisk/g")"
+  [ "$b" != "$nb" ] && git mv "$d/$b" "$d/$nb" || true
+done < <(find . -path ./.git -prune -o -path ./modules -prune -o \
+  -type d \( -name build -o -name .cxx -o -name .gradle -o -name target \) -prune -o \
+  -iname "*folkzygisk*" -print0 2>/dev/null | sort -rz)
 
 add_or_update_submodule() {
   local repo="$1"
@@ -71,15 +100,16 @@ if [ -f "modules/treat-wheel/module.prop" ]; then
 fi
 
 echo "[3/6] Replacing fina-sui references with ${SUI_NAME} (zygisk-sui)..."
-grep -rlI --exclude-dir=".git" --exclude-dir="modules" \
-  --exclude="apply-drrootsu.sh" --exclude="update-logo.sh" --exclude="update-readme.sh" \
-  -E "fina-sui|FinaSUI|Fina-SUI" . 2>/dev/null | while IFS= read -r file; do
+while IFS= read -r file; do
     sed -i -E \
       -e "s|Fina-SUI|${SUI_NAME}|g" \
       -e "s|FinaSUI|${SUI_NAME}|g" \
       -e "s|fina-sui|${SUI_ID}|g" \
       "$file"
-done
+done < <(grep -rlI --exclude-dir=".git" --exclude-dir="modules" \
+  --exclude="apply-drrootsu.sh" --exclude="update-logo.sh" --exclude="update-readme.sh" \
+  --exclude="drrootsu-rebrand.patch" \
+  -E "fina-sui|FinaSUI|Fina-SUI" . 2>/dev/null)
 
 add_or_update_submodule "$SUI_REPO" "modules/DrRootSU-sui"
 if [ -f "modules/DrRootSU-sui/module.prop" ]; then

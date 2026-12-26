@@ -17,12 +17,12 @@ import me.weishu.kernelsu.ui.component.settings.SettingsSwitch
 import me.weishu.kernelsu.ui.screen.builtinzygisk.PanelAction
 import me.weishu.kernelsu.ui.screen.builtinzygisk.mapStatus
 
-internal fun showDrRootZygiskRecovery(state: SettingsUiState) = state.folkZygiskStatus?.startupBlocked == true
+internal fun showDrRootZygiskRecovery(state: SettingsUiState) = state.drRootZygiskStatus?.startupBlocked == true
 
 @Composable
 internal fun DrRootZygiskStatusItem(state: SettingsUiState, actions: SettingsScreenActions) {
-    val panel = state.folkZygiskStatus?.takeUnless { state.folkZygiskReadError }?.let { mapStatus(it, it.runtime) }
-    val status = state.folkZygiskStatus
+    val panel = state.drRootZygiskStatus?.takeUnless { state.drRootZygiskReadError }?.let { mapStatus(it, it.runtime) }
+    val status = state.drRootZygiskStatus
     val scope = rememberCoroutineScope()
     val confirm = rememberConfirmDialog()
     val selectedAction = if (status?.enabled == true) PanelAction.Disable else PanelAction.Enable
@@ -30,7 +30,7 @@ internal fun DrRootZygiskStatusItem(state: SettingsUiState, actions: SettingsScr
     val title = stringResource(selectedAction.title)
     val summary = stringResource(panel?.phase?.title ?: if (state.isDrRootZygiskLoading) R.string.drroot_zygisk_loading else R.string.drroot_zygisk_read_error) +
         status?.let { "\n" + stringResource(if (it.enabled) R.string.drroot_zygisk_next_enabled else R.string.drroot_zygisk_next_disabled) }.orEmpty()
-    SettingsSwitch(icon = Icons.Filled.Code, title = stringResource(R.string.settings_folk_zygisk),
+    SettingsSwitch(icon = Icons.Filled.Code, title = stringResource(R.string.settings_drroot_zygisk),
         summary = summary,
         checked = status?.enabled == true, enabled = !state.isDrRootZygiskWriting && panel?.canToggle == true,
         onCheckedChange = { checked -> scope.launch {
@@ -38,7 +38,7 @@ internal fun DrRootZygiskStatusItem(state: SettingsUiState, actions: SettingsScr
         } })
     if (!state.isDrRootZygiskLoading) {
         SettingsItem(headlineContent = { Text(stringResource(R.string.uts_view_diagnostics)) },
-            supportingContent = { Text(stringResource(if (showDrRootZygiskRecovery(state)) R.string.drroot_zygisk_recover_summary else R.string.settings_folk_zygisk)) },
+            supportingContent = { Text(stringResource(if (showDrRootZygiskRecovery(state)) R.string.drroot_zygisk_recover_summary else R.string.settings_drroot_zygisk)) },
             leadingContent = { Icon(Icons.Filled.Info, null) },
             onClick = actions.onOpenDrRootZygisk)
     }

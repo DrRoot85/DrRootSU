@@ -951,7 +951,7 @@
     <string name="settings_search_empty">未窥得相关天机</string>
     <string name="manager_search_hint">搜寻</string>
     <string name="manager_search_clear">清空搜寻</string>
-    <string name="settings_folk_zygisk">DrRootZygisk</string>
+    <string name="settings_drroot_zygisk">DrRootZygisk</string>
     <string name="developer_and_maintainer">道门尊长 | 护道者</string>
     <string name="developer_profile_picture">开发者仙容</string>
     <string name="support_or_donate">道力支持 / 仙石捐赠</string>

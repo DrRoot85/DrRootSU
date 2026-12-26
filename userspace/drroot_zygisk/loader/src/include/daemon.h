@@ -41,8 +41,8 @@ enum mount_namespace_state {
   Mounted
 };
 
-#include "folkzygisk_paths.h"
-#define TMP_PATH FOLKZYGISK_RUNTIME_DIR
+#include "drroot_zygisk_paths.h"
+#define TMP_PATH DRROOTZYGISK_RUNTIME_DIR
 
 static inline const char *drroot_zygiskd_get_path() {
   return TMP_PATH;

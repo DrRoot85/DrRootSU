@@ -477,7 +477,7 @@ static bool ensure_daemon_created(bool is_64bit) {
   }
 
   if (pid == 0) {
-    char daemon_name[PATH_MAX] = FOLKZYGISK_DAEMON_BASE;
+    char daemon_name[PATH_MAX] = DRROOTZYGISK_DAEMON_BASE;
     strcat(daemon_name, is_64bit ? "64" : "32");
 
     execl(daemon_name, daemon_name, NULL);
@@ -527,7 +527,7 @@ static bool ensure_daemon_created(bool is_64bit) {
     status##abi.zygote_pid = pid;                                     \
     status##abi.zygote_start_ticks = process_start_ticks(pid);         \
     update_status(NULL);                                             \
-    tracer = FOLKZYGISK_TRACER_BASE # abi;                            \
+    tracer = DRROOTZYGISK_TRACER_BASE # abi;                            \
     is_tango = false;                                                 \
                                                                       \
     if (should_stop_inject ## abi()) {                                \
@@ -557,7 +557,7 @@ static bool ensure_daemon_created(bool is_64bit) {
     status32.zygote_pid = pid;                                    \
     status32.zygote_start_ticks = process_start_ticks(pid);        \
     update_status(NULL);                                         \
-    tracer = FOLKZYGISK_TRACER_BASE "32";                          \
+    tracer = DRROOTZYGISK_TRACER_BASE "32";                          \
     is_tango = true;                                               \
                                                                    \
     if (should_stop_inject32()) {                                  \
@@ -910,7 +910,7 @@ static void write_abi_status(FILE *file, const struct drroot_zygiskd_status *sta
 }
 
 static bool update_status(const char *message) {
-  char temporary[] = FOLKZYGISK_STATE_FILE ".XXXXXX";
+  char temporary[] = DRROOTZYGISK_STATE_FILE ".XXXXXX";
   int fd = mkstemp(temporary);
   if (fd == -1) return false;
   FILE *json = fdopen(fd, "w");
@@ -933,7 +933,7 @@ static bool update_status(const char *message) {
   fputs("}}\n", json);
   bool ok = !ferror(json) && fflush(json) == 0 && fsync(fd) == 0;
   if (fclose(json) != 0) ok = false;
-  if (ok && rename(temporary, FOLKZYGISK_STATE_FILE) == 0) return true;
+  if (ok && rename(temporary, DRROOTZYGISK_STATE_FILE) == 0) return true;
   unlink(temporary);
   return false;
 }
@@ -947,7 +947,7 @@ static bool prepare_environment() {
   if (!ok || strlen(boot_id) != 36) return false;
   // ksud owns runtime directory creation, labeling and single-monitor locking.
   struct stat info;
-  return lstat(FOLKZYGISK_RUNTIME_DIR, &info) == 0 && S_ISDIR(info.st_mode)
+  return lstat(DRROOTZYGISK_RUNTIME_DIR, &info) == 0 && S_ISDIR(info.st_mode)
          && info.st_uid == 0 && (info.st_mode & 0022) == 0;
 }
 
@@ -957,7 +957,7 @@ void init_monitor() {
   if (!prepare_environment()) exit(1);
 
   /* FinaSU: lifetime lock; children must not inherit it across exec. */
-  int lock_fd = open(FOLKZYGISK_MONITOR_LOCK, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0600);
+  int lock_fd = open(DRROOTZYGISK_MONITOR_LOCK, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0600);
   if (lock_fd < 0 || flock(lock_fd, LOCK_EX | LOCK_NB) != 0) exit(1);
 
   if (!claim_init_tracer()) exit(1);

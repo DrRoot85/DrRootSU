@@ -187,6 +187,13 @@ jobs:
           fetch-depth: 0
           submodules: recursive
 
+      # Reapply the DrRootSU branding (DrRootZygisk / DrRootSU-sui / Treat Wheel)
+      # before the APK is built. Idempotent: a no-op on an already-rebranded tree.
+      # The job default working-directory is ./manager, so run from the repo root.
+      - name: Run DrRootSU rebrand script
+        working-directory: ${{ github.workspace }}
+        run: bash apply-drrootsu.sh
+
       - name: Write key
         if: ${{ ( github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev' )) || github.ref_type == 'tag' }}
         run: |

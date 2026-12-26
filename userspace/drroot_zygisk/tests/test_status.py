@@ -22,7 +22,7 @@ class StatusTest(unittest.TestCase):
                 '#include <stdio.h>\n#include <stdlib.h>\n#include <stdbool.h>\n'
                 '#include <stdint.h>\n#include <string.h>\n#include <unistd.h>\n'
                 '#include <errno.h>\n#include <sys/types.h>\n'
-                '#define FOLKZYGISK_STATE_FILE "state.json"\n'
+                '#define DRROOTZYGISK_STATE_FILE "state.json"\n'
                 + declarations + writer + '''
 int main(void) {
   strcpy(boot_id, "01234567-89ab-cdef-0123-456789abcdef");

@@ -106,6 +106,7 @@ NoMount 是内建的 VFS 路径重定向后端：不产生任何挂载，而是�
 
 ## 开源致谢
 
+- [FinaSU](https://github.com/LyraVoid/FinaSU)：直接上游，DrRootSU 为其改名分支
 - [KernelSU](https://github.com/tiann/KernelSU)：上游项目
 - [DrRootZygisk](https://github.com/Dr-TSNG/ZygiskNext)：DrRootZygisk 由其改写而来
 - [YukiSU](https://github.com/Anatdx/YukiSU)：动态管理器参考

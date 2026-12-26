@@ -941,7 +941,7 @@
     <string name="settings_search_empty">No se encontraron ajustes</string>
     <string name="manager_search_hint">Buscar</string>
     <string name="manager_search_clear">Borrar búsqueda</string>
-    <string name="settings_folk_zygisk">DrRootZygisk</string>
+    <string name="settings_drroot_zygisk">DrRootZygisk</string>
     <string name="developer_and_maintainer">Desarrollador | Mantenedor</string>
     <string name="developer_profile_picture">Foto de perfil del desarrollador</string>
     <string name="support_or_donate">Apoyar / Donar</string>

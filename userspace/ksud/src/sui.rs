@@ -15,9 +15,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command as Process, Stdio};
 use std::time::{Duration, Instant};
 
-pub const MODULE_ID: &str = "finasu-sui";
+pub const MODULE_ID: &str = "drrootsu_sui";
 const MODULES: &str = "/data/adb/modules";
-const MODULE_DIR: &str = "/data/adb/modules/finasu-sui";
+const MODULE_DIR: &str = "/data/adb/modules/drrootsu_sui";
 const STATE_DIR: &str = "/data/adb/ksu/sui";
 const STATE: &str = "/data/adb/ksu/sui/state.json";
 const BOOT_MARKER: &str = "/data/adb/ksu/sui/boot";
@@ -314,8 +314,8 @@ fn publish(payload: &Payload, disabled: bool) -> Result<()> {
     fs::create_dir_all(MODULES)?;
     let pid = std::process::id();
     let target = PathBuf::from(MODULE_DIR);
-    let incoming = Path::new(MODULES).join(format!(".finasu-sui.new.{pid}"));
-    let outgoing = Path::new(MODULES).join(format!(".finasu-sui.old.{pid}"));
+    let incoming = Path::new(MODULES).join(format!(".drrootsu_sui.new.{pid}"));
+    let outgoing = Path::new(MODULES).join(format!(".drrootsu_sui.old.{pid}"));
     if incoming.exists() {
         fs::remove_dir_all(&incoming)?;
     }
@@ -738,7 +738,7 @@ fn uninstall(purge: bool) -> Result<()> {
             }
         }
         let removed =
-            Path::new(MODULES).join(format!(".finasu-sui.removed.{}", std::process::id()));
+            Path::new(MODULES).join(format!(".drrootsu_sui.removed.{}", std::process::id()));
         fs::rename(module, &removed).context("Detach the Sui module directory")?;
         fs::remove_dir_all(&removed)?;
     }

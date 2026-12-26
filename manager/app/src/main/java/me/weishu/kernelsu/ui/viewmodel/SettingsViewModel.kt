@@ -57,7 +57,7 @@ class SettingsViewModel(
         _uiState.update(::readObservedSettings)
         viewModelScope.launch {
             DrRootZygiskStore.state.collect { snapshot ->
-                _uiState.update { it.copy(folkZygiskStatus = snapshot.status, folkZygiskReadError = snapshot.readError,
+                _uiState.update { it.copy(drRootZygiskStatus = snapshot.status, drRootZygiskReadError = snapshot.readError,
                     isDrRootZygiskLoading = snapshot.checked == null, isDrRootZygiskWriting = snapshot.busy) }
             }
         }

@@ -21,7 +21,7 @@
 #include <plti.h>
 
 #include "daemon.h"
-#include "folkzygisk_paths.h"
+#include "drroot_zygisk_paths.h"
 #include "hook.h"
 #include "misc.h"
 #include "module.h"
@@ -641,7 +641,7 @@ static struct maps_info *get_loaded_libraries(void) {
       .inode = self_ino,
       .perms = PROT_READ,
       .is_private = true,
-      .path = strdup(FOLKZYGISK_ENGINE_DIR "/lib" LP_SELECT("", "64") "/libzygisk.so")
+      .path = strdup(DRROOTZYGISK_ENGINE_DIR "/lib" LP_SELECT("", "64") "/libzygisk.so")
     };
     if (!maps->maps[maps->length - 1].path) {
       LOGE("Failed to duplicate path for DrRootZygisk");
