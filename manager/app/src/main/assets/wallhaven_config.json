@@ -1,0 +1,7 @@
+{
+  "provider": "wallhaven",
+  "base_url": "https://wallhaven.cc/api/v1/search",
+  "default_categories": "111",
+  "default_purity": "100",
+  "default_sorting": "toplist"
+}

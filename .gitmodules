@@ -1,0 +1,6 @@
+[submodule "modules/treat-wheel"]
+	path = modules/treat-wheel
+	url = https://github.com/PerformanC/Treat-Wheel-Zygisk.git
+[submodule "modules/DrRootSU-sui"]
+	path = modules/DrRootSU-sui
+	url = https://github.com/XiaoTong6666/zygisk-sui.git
